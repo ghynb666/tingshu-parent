@@ -3,7 +3,31 @@
 
 
 <mapper namespace="com.atguigu.tingshu.album.mapper.BaseAttributeMapper">
+    <resultMap id="BaseAttributeResultMap" type="com.atguigu.tingshu.model.album.BaseAttribute">
+        <id property="id" column="id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="category1Id" column="category1_id"/>
+        <result property="attributeName" column="attribute_name"/>
 
+        <!-- 关联属性值列表 -->
+        <collection property="attributeValueList" ofType="com.atguigu.tingshu.model.album.BaseAttributeValue">
+            <id property="id" column="value_id"/>
+            <result property="valueName" column="value_name"/>
+        </collection>
+    </resultMap>
 
+    <select id="selectAttributesWithValues" resultMap="BaseAttributeResultMap">
+        SELECT
+            ba.id,
+            ba.create_time,
+            ba.category1_id,
+            ba.attribute_name,
+            bav.id AS value_id,
+            bav.value_name
+        FROM
+            base_attribute ba
+                LEFT JOIN base_attribute_value bav ON ba.id = bav.attribute_id AND bav.is_deleted = 0
+        WHERE ba.category1_id = 2 AND ba.is_deleted = 0
+    </select>
 </mapper>
 

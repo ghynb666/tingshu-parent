@@ -1,9 +1,24 @@
 package com.atguigu.tingshu.album.service;
 
+import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.BaseAttribute;
 import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.util.List;
 
 public interface AlbumInfoService extends IService<AlbumInfo> {
 
+    /**
+     * 获取1，2，3级分类列表
+     * @return
+     */
+    List<JSONObject> getBaseCategoryList();
 
+    /**
+     * 根据一级分类Id获取分类属性以及属性值（标签名，标签值）
+     * @param category1Id
+     * @return
+     */
+    List<BaseAttribute> findAttribute(Long category1Id);
 }

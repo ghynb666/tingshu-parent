@@ -1,12 +1,20 @@
 package com.atguigu.tingshu.album.service.impl;
 
-import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
+import com.alibaba.fastjson.JSONObject;
+import com.atguigu.tingshu.album.mapper.*;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.BaseAttribute;
+import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -15,4 +23,97 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 
 	@Autowired
 	private AlbumInfoMapper albumInfoMapper;
+
+    @Autowired
+    private BaseCategory1Mapper baseCategory1Mapper;
+
+    @Autowired
+    private BaseCategory2Mapper baseCategory2Mapper;
+
+    @Autowired
+    private BaseCategory3Mapper baseCategory3Mapper;
+
+    @Autowired
+    private BaseCategoryViewMapper baseCategoryViewMapper;
+
+    @Autowired
+    private BaseAttributeMapper baseAttributeMapper;
+
+    /**
+     * 获取
+     * @return
+     */
+    @Override
+    public List<JSONObject> getBaseCategoryList() {
+        // 先获取已经封装好的分类总列表，该视图包含了所有层级的分类信息
+        List<BaseCategoryView> baseCategoryViews = baseCategoryViewMapper.selectList(null);
+
+        // 创建用于存储一级分类的集合
+        List<JSONObject> list = new ArrayList<>();
+
+        // 根据一级分类ID进行分组，将数据组织成Map结构：key为一级分类ID，value为该一级分类下的所有记录
+        Map<Long, List<BaseCategoryView>> map1 = baseCategoryViews.stream()
+                .collect(Collectors.groupingBy(BaseCategoryView::getCategory1Id));
+
+        // 遍历一级分类分组结果，构建JSON对象表示每个一级分类及其子类
+        for (Map.Entry<Long, List<BaseCategoryView>> entry1 : map1.entrySet()) {
+            // 构建一级分类对应的JSON对象
+            JSONObject jsonObject1 = new JSONObject();
+            Long category1Id = entry1.getKey(); // 获取一级分类ID
+            jsonObject1.put("categoryId", category1Id); // 存入一级分类ID
+            // 由于同一组内所有记录的一级分类名称相同，取第一条即可
+            String category1Name = entry1.getValue().get(0).getCategory1Name();
+            jsonObject1.put("categoryName", category1Name); // 存入一级分类名称
+
+            // 处理二级分类：对当前一级分类下的所有记录按二级分类ID再次分组
+            Map<Long, List<BaseCategoryView>> map2 = entry1.getValue().stream()
+                    .collect(Collectors.groupingBy(BaseCategoryView::getCategory2Id));
+            List<JSONObject> list2 = new ArrayList<>(); // 用于保存当前一级分类的所有二级分类
+
+            // 遍历二级分类分组结果，构建JSON对象表示每个二级分类及其子类
+            for (Map.Entry<Long, List<BaseCategoryView>> entry2 : map2.entrySet()) {
+                JSONObject jsonObject2 = new JSONObject();
+                Long category2Id = entry2.getKey(); // 获取二级分类ID
+                jsonObject2.put("categoryId", category2Id); // 存入二级分类ID
+                // 同一组内所有记录的二级分类名称相同，取第一条即可
+                String category2Name = entry2.getValue().get(0).getCategory2Name();
+                jsonObject2.put("categoryName", category2Name); // 存入二级分类名称
+
+                // 处理三级分类：对当前二级分类下的所有记录按三级分类ID再次分组
+                Map<Long, List<BaseCategoryView>> map3 = entry2.getValue().stream()
+                        .collect(Collectors.groupingBy(BaseCategoryView::getCategory3Id));
+                List<JSONObject> list3 = new ArrayList<>(); // 用于保存当前二级分类的所有三级分类
+
+                // 遍历三级分类分组结果，构建JSON对象表示每个三级分类
+                for (Map.Entry<Long, List<BaseCategoryView>> entry3 : map3.entrySet()) {
+                    JSONObject jsonObject3 = new JSONObject();
+                    Long category3Id = entry3.getKey(); // 获取三级分类ID
+                    jsonObject3.put("categoryId", category3Id); // 存入三级分类ID
+                    // 同一组内所有记录的三级分类名称相同，取第一条即可
+                    String category3Name = entry3.getValue().get(0).getCategory3Name();
+                    jsonObject3.put("categoryName", category3Name); // 存入三级分类名称
+                    list3.add(jsonObject3); // 将三级分类加入其父级的子类列表中
+                }
+
+                jsonObject2.put("categoryChild", list3); // 将三级分类列表放入二级分类对象中
+                list2.add(jsonObject2); // 将二级分类加入其父级的子类列表中
+            }
+
+            jsonObject1.put("categoryChild", list2); // 将二级分类列表放入一级分类对象中
+            list.add(jsonObject1); // 将一级分类加入最终返回的结果集中
+        }
+
+        return list; // 返回完整的分类树形结构列表
+    }
+
+    /**
+     * 根据一级分类Id获取分类属性以及属性值（标签名，标签值）
+     * @param category1Id
+     * @return
+     */
+    @Override
+    public List<BaseAttribute> findAttribute(Long category1Id) {
+       List<BaseAttribute> baseAttributeList = baseAttributeMapper.selectAttributesWithValues(category1Id);
+        return baseAttributeList;
+    }
 }
