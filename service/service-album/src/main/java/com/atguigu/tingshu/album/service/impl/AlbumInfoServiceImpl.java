@@ -8,6 +8,7 @@ import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.execption.GuiguException;
 import com.atguigu.tingshu.common.result.ResultCodeEnum;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.*;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumAttributeValueVo;
@@ -208,6 +209,49 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         //逻辑删除专辑的数量统计表中数据
         albumStatMapper.delete(new LambdaQueryWrapper<AlbumStat>()
                 .eq(AlbumStat::getAlbumId, id));
+    }
+
+    /**
+     * 修改专辑
+     * @param id
+     * @param albumInfoVo
+     */
+    @Override
+    public void updateAlbumInfo(Long id, AlbumInfo albumInfo) {
+        albumInfo.setUserId(AuthContextHolder.getUserId());
+        albumInfoMapper.updateById(albumInfo);
+        //修改专辑与专辑属性关系表中的数据
+        //先删除对应专辑属性值集合数据
+        albumAttributeValueMapper.delete(new LambdaQueryWrapper<AlbumAttributeValue>()
+                .eq(AlbumAttributeValue::getAlbumId, id));
+        //再插入对应专辑属性值集合数据
+        List<AlbumAttributeValue> albumAttributeValueVoList = albumInfo.getAlbumAttributeValueVoList();
+        albumAttributeValueVoList.forEach(albumAttributeValueVo -> {
+            albumAttributeValueVo.setAlbumId(id);
+            albumAttributeValueMapper.insert(albumAttributeValueVo);
+        });
+
+        //TODO 安全审核
+    }
+
+    /**
+     * 根据ID查询专辑信息
+     * @param id
+     * @return
+     */
+    @Override
+    public AlbumInfo getAlbumInfo(Long id) {
+        AlbumInfo albumInfo = albumInfoMapper.selectById(id);
+        if (albumInfo == null) {
+            throw new GuiguException(500,"当前专辑不存在");
+        }
+        //查询专辑属性值集合
+        List<AlbumAttributeValue> albumAttributeValueList = albumAttributeValueMapper.selectList(new LambdaQueryWrapper<AlbumAttributeValue>()
+                .eq(AlbumAttributeValue::getAlbumId, id));
+        if (CollUtil.isNotEmpty(albumAttributeValueList)) {
+            albumInfo.setAlbumAttributeValueVoList(albumAttributeValueList);
+        }
+        return albumInfo;
     }
 
     /**

@@ -67,6 +67,25 @@ public class AlbumInfoApiController {
 		return Result.ok();
 	}
 
+	/**
+	 * TODO  修改专辑
+	 * @param id
+	 * @param albumInfoVo
+	 * @return
+	 */
+	@PutMapping("/albumInfo/updateAlbumInfo/{id}")
+	@Operation(summary = "修改专辑")
+	public Result updateAlbumInfo(@PathVariable("id")Long id,@RequestBody AlbumInfo albumInfo) {
+		albumInfoService.updateAlbumInfo(id,albumInfo);
+		return Result.ok();
+	}
+
+	@GetMapping("/albumInfo/getAlbumInfo/{id}")
+	@Operation(summary = "根据ID查询专辑信息")
+	public Result<AlbumInfo> getAlbumInfo(@PathVariable("id") Long id) {
+	   	return Result.ok(albumInfoService.getAlbumInfo(id));
+	}
+
 
 }
 
