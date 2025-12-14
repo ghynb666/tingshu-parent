@@ -194,6 +194,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * @param id
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void removeAlbumInfo(Long id) {
         //需要判断专辑下是否存在声音，若存在声音，无法删除专辑
         Long count = trackInfoMapper.selectCount(new LambdaQueryWrapper<TrackInfo>()
@@ -217,6 +218,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * @param albumInfoVo
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateAlbumInfo(Long id, AlbumInfo albumInfo) {
         albumInfo.setUserId(AuthContextHolder.getUserId());
         albumInfoMapper.updateById(albumInfo);
