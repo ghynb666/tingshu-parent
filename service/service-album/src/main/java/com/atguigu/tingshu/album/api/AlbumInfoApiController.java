@@ -41,6 +41,11 @@ public class AlbumInfoApiController {
 		return Result.ok(baseAttributeList);
 	}
 
+	/**
+	 * 新增专辑
+	 * @param albumInfoVo
+	 * @return
+	 */
 	@PostMapping("/albumInfo/saveAlbumInfo")
 	@Operation(summary = "新增专辑")
 	public Result saveAlbumInfo(@Validated @RequestBody AlbumInfoVo albumInfoVo) {

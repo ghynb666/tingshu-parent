@@ -173,7 +173,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_BUY,0);
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_COMMENT,0);
 
-        //TODO 核验当前上传的内容是否合规？？？安全检测
+        //TODO 核验当前上传的内容是否合规？？？安全检测：还有es的新增
     }
 
     /**
@@ -231,7 +231,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
             albumAttributeValueMapper.insert(albumAttributeValueVo);
         });
 
-        //TODO 安全审核
+        //TODO 安全审核，es的修改
     }
 
     /**
