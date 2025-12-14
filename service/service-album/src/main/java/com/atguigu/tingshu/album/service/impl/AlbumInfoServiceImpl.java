@@ -1,20 +1,28 @@
 package com.atguigu.tingshu.album.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.mapper.*;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
-import com.atguigu.tingshu.model.album.AlbumInfo;
-import com.atguigu.tingshu.model.album.BaseAttribute;
-import com.atguigu.tingshu.model.album.BaseCategoryView;
+import com.atguigu.tingshu.common.constant.SystemConstant;
+import com.atguigu.tingshu.model.album.*;
+import com.atguigu.tingshu.vo.album.AlbumAttributeValueVo;
+import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static com.atguigu.tingshu.common.constant.SystemConstant.ALBUM_PAY_TYPE_REQUIRE;
+import static com.atguigu.tingshu.common.constant.SystemConstant.ALBUM_PAY_TYPE_VIPFREE;
 
 @Slf4j
 @Service
@@ -38,6 +46,12 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 
     @Autowired
     private BaseAttributeMapper baseAttributeMapper;
+
+    @Autowired
+    private AlbumAttributeValueMapper albumAttributeValueMapper;
+
+    @Autowired
+    private AlbumStatMapper albumStatMapper;
 
     /**
      * 获取
@@ -115,5 +129,54 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     public List<BaseAttribute> findAttribute(Long category1Id) {
        List<BaseAttribute> baseAttributeList = baseAttributeMapper.selectAttributesWithValues(category1Id);
         return baseAttributeList;
+    }
+
+    /**
+     * 新增专辑
+     * @param albumInfo
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveAlbumInfo(AlbumInfoVo albumInfoVo, Long userId) {
+        AlbumInfo albumInfo = BeanUtil.copyProperties(albumInfoVo, AlbumInfo.class);
+        albumInfo.setUserId(userId);
+        //当时VIP免费或者付费专辑时，存在专辑试听数量
+        if (ALBUM_PAY_TYPE_VIPFREE.equals(albumInfoVo.getPayType())||ALBUM_PAY_TYPE_REQUIRE.equals(albumInfoVo.getPayType())) {
+            albumInfo.setTracksForFree(5);
+        }
+        albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
+        albumInfoMapper.insert(albumInfo);
+
+        //保存专辑与专辑属性关系表
+        List<AlbumAttributeValueVo> albumAttributeValueVoList = albumInfoVo.getAlbumAttributeValueVoList();
+        if (CollUtil.isNotEmpty(albumAttributeValueVoList)){
+            for (AlbumAttributeValueVo albumAttributeValueVo : albumAttributeValueVoList) {
+                AlbumAttributeValue albumAttributeValue = BeanUtil.copyProperties(albumAttributeValueVo, AlbumAttributeValue.class);
+                albumAttributeValue.setAlbumId(albumInfo.getId());
+                albumAttributeValueMapper.insert(albumAttributeValue);
+            }
+        }
+
+        //初始化专辑的数据
+        this.saveAlbumStat(albumInfo.getId(), SystemConstant.ALBUM_STAT_PLAY,0);
+        this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_SUBSCRIBE,0);
+        this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_BUY,0);
+        this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_COMMENT,0);
+
+        //TODO 核验当前上传的内容是否合规？？？安全检测
+    }
+
+    /**
+     * 保存专辑对应的统计数据
+     * @param albumId
+     * @param statType
+     * @param statNum
+     */
+    public void saveAlbumStat(Long albumId, String statType, Integer statNum) {
+        AlbumStat albumStat = new AlbumStat();
+        albumStat.setAlbumId(albumId);
+        albumStat.setStatType(statType);
+        albumStat.setStatNum(statNum);
+        albumStatMapper.insert(albumStat);
     }
 }

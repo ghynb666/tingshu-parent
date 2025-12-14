@@ -12,7 +12,9 @@ public class AuthContextHolder {
     }
 
     public static Long getUserId() {
-        return userId.get();
+        //TODO 先默认为1
+//        return userId.get();
+        return 1L;
     }
 
     public static void removeUserId() {

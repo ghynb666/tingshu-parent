@@ -3,6 +3,7 @@ package com.atguigu.tingshu.album.service;
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseAttribute;
+import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
@@ -21,4 +22,10 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @return
      */
     List<BaseAttribute> findAttribute(Long category1Id);
+
+    /**
+     * 新增专辑
+     * @param albumInfoVo
+     */
+    void saveAlbumInfo(AlbumInfoVo albumInfoVo, Long userId);
 }

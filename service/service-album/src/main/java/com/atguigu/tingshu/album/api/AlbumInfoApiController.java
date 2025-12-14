@@ -3,14 +3,15 @@ package com.atguigu.tingshu.album.api;
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
+import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseAttribute;
+import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -35,6 +36,14 @@ public class AlbumInfoApiController {
 	public Result<List<BaseAttribute>> findAttribute(@PathVariable("category1Id") Long category1Id) {
 		List<BaseAttribute> baseAttributeList = albumInfoService.findAttribute(category1Id);
 		return Result.ok(baseAttributeList);
+	}
+
+	@PostMapping("/albumInfo/saveAlbumInfo")
+	@Operation(summary = "新增专辑")
+	public Result saveAlbumInfo(@Validated @RequestBody AlbumInfoVo albumInfoVo) {
+		Long userId = AuthContextHolder.getUserId();
+		albumInfoService.saveAlbumInfo(albumInfoVo,userId);
+		return Result.ok();
 	}
 
 
