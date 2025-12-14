@@ -60,6 +60,13 @@ public class AlbumInfoApiController {
 		return Result.ok(albumInfoVoPage);
 	}
 
+	@DeleteMapping("/albumInfo/removeAlbumInfo/{id}")
+	@Operation(summary = "根据ID删除专辑")
+	public Result removeAlbumInfo(@PathVariable("id") Long id) {
+		albumInfoService.removeAlbumInfo(id);
+		return Result.ok();
+	}
+
 
 }
 

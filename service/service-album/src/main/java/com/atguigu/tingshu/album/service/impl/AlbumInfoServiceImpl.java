@@ -6,11 +6,14 @@ import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.mapper.*;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
+import com.atguigu.tingshu.common.execption.GuiguException;
+import com.atguigu.tingshu.common.result.ResultCodeEnum;
 import com.atguigu.tingshu.model.album.*;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumAttributeValueVo;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +58,9 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 
     @Autowired
     private AlbumStatMapper albumStatMapper;
+
+    @Autowired
+    private TrackInfoMapper trackInfoMapper;
 
     /**
      * 获取
@@ -183,6 +189,29 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     }
 
     /**
+     * 根据ID删除专辑
+     * @param id
+     */
+    @Override
+    public void removeAlbumInfo(Long id) {
+        //需要判断专辑下是否存在声音，若存在声音，无法删除专辑
+        Long count = trackInfoMapper.selectCount(new LambdaQueryWrapper<TrackInfo>()
+                .eq(TrackInfo::getAlbumId, id));
+        if (count > 0) {
+            throw new GuiguException(500,"当前专辑下存在音频，无法删除");
+        }
+        //逻辑删除专辑信息
+        albumInfoMapper.deleteById(id);
+        //逻辑删除专辑与属性值关系表中数据
+        albumAttributeValueMapper.delete(new LambdaQueryWrapper<AlbumAttributeValue>()
+                .eq(AlbumAttributeValue::getAlbumId, id));
+        //逻辑删除专辑的数量统计表中数据
+        albumStatMapper.delete(new LambdaQueryWrapper<AlbumStat>()
+                .eq(AlbumStat::getAlbumId, id));
+    }
+
+    /**
+     * TODO 登录功能还未实现
      * 保存专辑对应的统计数据
      * @param albumId
      * @param statType
