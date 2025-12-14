@@ -3,7 +3,10 @@ package com.atguigu.tingshu.album.service;
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseAttribute;
+import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
+import com.atguigu.tingshu.vo.album.AlbumListVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;
@@ -28,4 +31,13 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @param albumInfoVo
      */
     void saveAlbumInfo(AlbumInfoVo albumInfoVo, Long userId);
+
+    /**
+     * 专辑分页查询
+     * @param albumInfoVoPage
+     * @param userId
+     * @param albumInfoQuery
+     * @return
+     */
+    Page<AlbumListVo> findUserAlbumPage(Page<AlbumListVo> albumInfoVoPage, Long userId, AlbumInfoQuery albumInfoQuery);
 }

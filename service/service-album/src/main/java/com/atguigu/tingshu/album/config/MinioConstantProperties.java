@@ -13,7 +13,7 @@ public class MinioConstantProperties {
 
     private String endpointUrl;
     private String accessKey;
-    private String secreKey;
+    private String secretKey;
     private String bucketName;
 
     /**
@@ -24,7 +24,7 @@ public class MinioConstantProperties {
     public MinioClient minioClient() {
         return MinioClient.builder()
                         .endpoint(endpointUrl)
-                        .credentials(accessKey, secreKey)
+                        .credentials(accessKey, secretKey)
                         .build();
     }
 }

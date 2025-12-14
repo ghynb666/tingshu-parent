@@ -7,8 +7,11 @@ import com.atguigu.tingshu.album.mapper.*;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.model.album.*;
+import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumAttributeValueVo;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
+import com.atguigu.tingshu.vo.album.AlbumListVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -164,6 +167,19 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_COMMENT,0);
 
         //TODO 核验当前上传的内容是否合规？？？安全检测
+    }
+
+    /**
+     * 当前用户专辑分页查询
+     * @param albumInfoVoPage
+     * @param userId
+     * @param albumInfoQuery
+     * @return
+     */
+    @Override
+    public Page<AlbumListVo> findUserAlbumPage(Page<AlbumListVo> albumInfoVoPage, Long userId, AlbumInfoQuery albumInfoQuery) {
+        albumInfoQuery.setUserId(userId);
+        return albumInfoMapper.findUserAlbumPage(albumInfoVoPage,albumInfoQuery);
     }
 
     /**

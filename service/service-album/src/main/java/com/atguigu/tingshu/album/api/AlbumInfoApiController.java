@@ -6,7 +6,10 @@ import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseAttribute;
+import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
+import com.atguigu.tingshu.vo.album.AlbumListVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +47,17 @@ public class AlbumInfoApiController {
 		Long userId = AuthContextHolder.getUserId();
 		albumInfoService.saveAlbumInfo(albumInfoVo,userId);
 		return Result.ok();
+	}
+
+	@PostMapping("/albumInfo/findUserAlbumPage/{page}/{limit}")
+	@Operation(summary = "专辑分页查询")
+	public Result<Page<AlbumListVo>> findUserAlbumPage(@PathVariable("page") Integer page,
+													   @PathVariable("limit") Integer limit,
+													   @RequestBody AlbumInfoQuery albumInfoQuery) {
+		Page<AlbumListVo> albumInfoVoPage = new Page<>(page, limit);
+		Long userId = AuthContextHolder.getUserId();
+		albumInfoVoPage = albumInfoService.findUserAlbumPage(albumInfoVoPage,userId,albumInfoQuery);
+		return Result.ok(albumInfoVoPage);
 	}
 
 

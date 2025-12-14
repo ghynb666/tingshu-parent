@@ -5,6 +5,35 @@
 <mapper namespace="com.atguigu.tingshu.album.mapper.AlbumInfoMapper">
 
 
-
+    <select id="findUserAlbumPage" resultType="com.atguigu.tingshu.vo.album.AlbumListVo">
+        SELECT
+            ai.id as album_id,
+            ai.cover_url,
+            ai.album_title,
+            ai.include_track_count,
+            ai.is_finished,
+            ai.create_time,
+            MAX(IF(als.stat_type = '0401',als.stat_num,0)) playStatNum,
+            MAX(IF(als.stat_type = '0402',als.stat_num,0)) subscribeStatNum,
+            MAX(IF(als.stat_type = '0403',als.stat_num,0)) buyStatNum,
+            MAX(IF(als.stat_type = '0404',als.stat_num,0)) commentStatNum
+        FROM
+            album_info ai
+                LEFT JOIN album_stat als ON ai.id = als.album_id and als.is_deleted = 0
+        <where>
+            ai.is_deleted = 0
+            <if test="albumInfoQuery.userId != null">
+                AND ai.user_id = #{albumInfoQuery.userId}
+            </if>
+            <if test="albumInfoQuery.status != null and albumInfoQuery.status != ''">
+                and ai.status = #{albumInfoQuery.status}
+            </if>
+            <if test="albumInfoQuery.albumTitle != null and albumInfoQuery.albumTitle != ''">
+                and ai.album_title like concat('%',albumInfoQuery.albumTitle,'%')
+            </if>
+        </where>
+        GROUP BY ai.id
+        ORDER BY ai.id
+    </select>
 </mapper>
 
