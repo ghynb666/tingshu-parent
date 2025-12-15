@@ -262,21 +262,15 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * @return
      */
     @Override
-    public List<AlbumListVo> findUserAllAlbumList(Long userId) {
+    public List<AlbumInfo> findUserAllAlbumList(Long userId) {
         List<AlbumInfo> albumInfos = albumInfoMapper.selectList(new LambdaQueryWrapper<AlbumInfo>()
                 .eq(AlbumInfo::getUserId, userId)
                 .eq(AlbumInfo::getStatus, SystemConstant.ALBUM_STATUS_PASS)
                 .select(AlbumInfo::getId, AlbumInfo::getAlbumTitle)
-                .orderByDesc(AlbumInfo::getId)
+                .orderByAsc(AlbumInfo::getId)
                 .last("limit 200"));
 
-        List<AlbumListVo> albumListVoList = new ArrayList<>();
-       albumInfos.forEach(albumInfo -> {
-           AlbumListVo albumListVo = BeanUtil.copyProperties(albumInfo, AlbumListVo.class);
-           albumListVo.setAlbumId(albumInfo.getId());
-           albumListVoList.add(albumListVo);
-       });
-        return albumListVoList;
+        return albumInfos;
     }
 
     /**

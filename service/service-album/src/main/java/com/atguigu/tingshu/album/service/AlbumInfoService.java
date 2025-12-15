@@ -66,5 +66,5 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @param userId
      * @return
      */
-    List<AlbumListVo> findUserAllAlbumList(Long userId);
+    List<AlbumInfo> findUserAllAlbumList(Long userId);
 }

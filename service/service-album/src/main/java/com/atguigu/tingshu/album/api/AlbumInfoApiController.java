@@ -98,10 +98,10 @@ public class AlbumInfoApiController {
 	 */
 	@GetMapping("/albumInfo/findUserAllAlbumList")
 	@Operation(summary = "获取用户专辑列表")
-	public Result<List<AlbumListVo>> findUserAllAlbumList() {
+	public Result<List<AlbumInfo>> findUserAllAlbumList() {
 		//从ThreadLocal中获取当前用户id
 		Long userId = AuthContextHolder.getUserId();
-	    List<AlbumListVo> albumListVoList = albumInfoService.findUserAllAlbumList(userId);
+	    List<AlbumInfo> albumListVoList = albumInfoService.findUserAllAlbumList(userId);
 		return Result.ok(albumListVoList);
 	}
 

@@ -8,9 +8,18 @@ import java.util.Map;
 
 public interface TrackInfoService extends IService<TrackInfo> {
     /**
-     * 云点播文件上传
-     * @param file
-     * @return
+     * 保存声音
+     * @param trackInfo
      */
+    void saveTrackInfo(TrackInfo trackInfo);
+
+    /**
+     * 保存声音统计数据
+     * @param trackId
+     * @param statType
+     * @param statNum
+     */
+    void saveTrackStat(Long trackId,String statType,Integer statNum);
+
 
 }

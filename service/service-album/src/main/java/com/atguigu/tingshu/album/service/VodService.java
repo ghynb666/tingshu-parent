@@ -1,5 +1,7 @@
 package com.atguigu.tingshu.album.service;
 
+import com.atguigu.tingshu.vo.album.TrackInfoVo;
+import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
@@ -11,4 +13,6 @@ public interface VodService {
      * @return
      */
     Map<String, String> uploadTrack(MultipartFile file);
+
+    TrackMediaInfoVo getTrackMediaInfoVo(String mediaFileId);
 }
