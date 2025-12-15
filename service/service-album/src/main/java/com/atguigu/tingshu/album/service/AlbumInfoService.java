@@ -60,4 +60,11 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @return
      */
     AlbumInfo getAlbumInfo(Long id);
+
+    /**
+     *获取用户专辑列表
+     * @param userId
+     * @return
+     */
+    List<AlbumListVo> findUserAllAlbumList(Long userId);
 }

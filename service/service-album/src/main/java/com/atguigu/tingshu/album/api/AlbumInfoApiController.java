@@ -91,6 +91,20 @@ public class AlbumInfoApiController {
 	   	return Result.ok(albumInfoService.getAlbumInfo(id));
 	}
 
+	/**
+	 *  TODO 该接口必须登录才能访问
+	 * 获取用户专辑列表
+	 * @return
+	 */
+	@GetMapping("/albumInfo/findUserAllAlbumList")
+	@Operation(summary = "获取用户专辑列表")
+	public Result<List<AlbumListVo>> findUserAllAlbumList() {
+		//从ThreadLocal中获取当前用户id
+		Long userId = AuthContextHolder.getUserId();
+	    List<AlbumListVo> albumListVoList = albumInfoService.findUserAllAlbumList(userId);
+		return Result.ok(albumListVoList);
+	}
+
 
 }
 

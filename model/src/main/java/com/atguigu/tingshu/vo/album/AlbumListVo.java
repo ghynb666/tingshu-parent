@@ -1,10 +1,12 @@
 package com.atguigu.tingshu.vo.album;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
 @Schema(description = "用户专辑列表信息")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class AlbumListVo {
 
 	@Schema(description = "专辑id")

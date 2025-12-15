@@ -257,6 +257,29 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     }
 
     /**
+     * 获取用户专辑列表
+     * @param userId
+     * @return
+     */
+    @Override
+    public List<AlbumListVo> findUserAllAlbumList(Long userId) {
+        List<AlbumInfo> albumInfos = albumInfoMapper.selectList(new LambdaQueryWrapper<AlbumInfo>()
+                .eq(AlbumInfo::getUserId, userId)
+                .eq(AlbumInfo::getStatus, SystemConstant.ALBUM_STATUS_PASS)
+                .select(AlbumInfo::getId, AlbumInfo::getAlbumTitle)
+                .orderByDesc(AlbumInfo::getId)
+                .last("limit 200"));
+
+        List<AlbumListVo> albumListVoList = new ArrayList<>();
+       albumInfos.forEach(albumInfo -> {
+           AlbumListVo albumListVo = BeanUtil.copyProperties(albumInfo, AlbumListVo.class);
+           albumListVo.setAlbumId(albumInfo.getId());
+           albumListVoList.add(albumListVo);
+       });
+        return albumListVoList;
+    }
+
+    /**
      * TODO 登录功能还未实现
      * 保存专辑对应的统计数据
      * @param albumId
