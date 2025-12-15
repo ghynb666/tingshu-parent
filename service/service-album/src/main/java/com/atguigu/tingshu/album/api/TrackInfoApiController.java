@@ -53,5 +53,11 @@ public class TrackInfoApiController {
 		return Result.ok(trackListVoPage);
 	}
 
+	@GetMapping("/trackInfo/getTrackInfo/{id}")
+	@Operation(summary = "查询声音信息")
+	public Result<TrackInfo> getTrackInfo(@PathVariable("id") Long id) {
+		 return Result.ok(trackInfoService.getById(id));
+	}
+
 }
 
