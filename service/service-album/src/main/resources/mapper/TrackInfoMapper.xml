@@ -5,5 +5,35 @@
 <mapper namespace="com.atguigu.tingshu.album.mapper.TrackInfoMapper">
 
 
+    <select id="findAlbumTrackPage" resultType="com.atguigu.tingshu.vo.album.TrackListVo">
+        SELECT
+            ti.album_id,
+            ti.id AS trackId,
+            ti.track_title,
+            ti.cover_url,
+            ti.media_duration,
+            ti.`status`,
+            MAX(IF(ts.stat_type = '0701',ts.stat_num,0)) AS playStatNum,
+            MAX(IF(ts.stat_type = '0702',ts.stat_num,0)) AS collectStatNum,
+            MAX(IF(ts.stat_type = '0703',ts.stat_num,0)) AS praiseStatNum,
+            MAX(IF(ts.stat_type = '0704',ts.stat_num,0)) AS commentStatNum
+        FROM
+            track_info ti
+                LEFT JOIN track_stat ts ON ti.id = ts.track_id AND ts.is_deleted = 0
+        <where>
+            ti.is_deleted = 0
+            <if test="vo.userId != null">
+                AND ti.user_id = #{vo.userId}
+            </if>
+            <if test="vo.trackTitle != null and vo.trackTitle != ''">
+                AND ti.track_title like concat('%',vo.trackTitle,'%')
+            </if>
+            <if test="vo.status != null and vo.status != ''">
+                AND ti.`status` = #{vo.status}
+            </if>
+        </where>
+        GROUP BY ti.id
+        ORDER BY ti.id
+    </select>
 </mapper>
 

@@ -11,7 +11,10 @@ import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.album.TrackStat;
+import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,6 +86,19 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 		trackStat.setStatType(statType);
 		trackStat.setStatNum(statNum);
 		trackStatMapper.insert(trackStat);
+	}
+
+	/**
+	 * 查询专辑声音分页列表
+	 * @param userId
+	 * @param trackInfoQuery
+	 * @param trackListVoPage
+	 * @return
+	 */
+	@Override
+	public Page<TrackListVo> findAlbumTrackPage(Long userId, TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage) {
+		trackInfoQuery.setUserId(userId);
+		return trackInfoMapper.findAlbumTrackPage(trackInfoQuery,trackListVoPage);
 	}
 
 }

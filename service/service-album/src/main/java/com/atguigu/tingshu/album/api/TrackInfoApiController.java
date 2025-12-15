@@ -3,14 +3,15 @@ package com.atguigu.tingshu.album.api;
 import com.atguigu.tingshu.album.service.TrackInfoService;
 import com.atguigu.tingshu.album.service.VodService;
 import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.TrackInfo;
+import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.vo.album.TrackListVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
@@ -39,6 +40,17 @@ public class TrackInfoApiController {
 	public Result saveTrackInfo(@RequestBody TrackInfo trackInfo) {
 		trackInfoService.saveTrackInfo(trackInfo);
 		return Result.ok();
+	}
+
+	@PostMapping("/trackInfo/findUserTrackPage/{page}/{limit}")
+	@Operation(summary = "查询专辑声音分页列表")
+	public Result<Page<TrackListVo>> findAlbumTrackPage(@PathVariable("page")Integer page,
+														@PathVariable("limit")Integer limit,
+														@RequestBody TrackInfoQuery trackInfoQuery) {
+		Page<TrackListVo> trackListVoPage = new Page<>(page,limit);
+		Long userId = AuthContextHolder.getUserId();
+		trackListVoPage = trackInfoService.findAlbumTrackPage(userId,trackInfoQuery,trackListVoPage);
+		return Result.ok(trackListVoPage);
 	}
 
 }
