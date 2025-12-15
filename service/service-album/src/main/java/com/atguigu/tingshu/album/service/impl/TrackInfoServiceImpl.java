@@ -101,4 +101,29 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 		return trackInfoMapper.findAlbumTrackPage(trackInfoQuery,trackListVoPage);
 	}
 
+	/**
+	 * 修改声音信息
+	 * @param id
+	 */
+	@Override
+	public void updateTrackInfo(Long id,TrackInfo trackInfo) {
+		//获取数据库中的旧数据和新数据进行比对
+		TrackInfo trackInfoOld = trackInfoMapper.selectById(id);
+		//比对文件是否被替换
+		if (trackInfoOld != null) {
+			if (!trackInfoOld.getMediaFileId().equals(trackInfo.getMediaFileId())) {
+				TrackMediaInfoVo trackMediaInfoVo = vodService.getTrackMediaInfoVo(trackInfo.getMediaFileId());
+				if (trackMediaInfoVo != null) {
+					trackInfo.setMediaDuration(new BigDecimal(trackMediaInfoVo.getDuration()));
+					trackInfo.setMediaSize(trackMediaInfoVo.getSize());
+					trackInfo.setMediaType(trackMediaInfoVo.getType());
+					trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
+					//TODO 安全审核
+				}
+				vodService.deleteMedia(trackInfoOld.getMediaFileId());
+			}
+		}
+		trackInfoMapper.updateById(trackInfo);
+	}
+
 }

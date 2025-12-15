@@ -32,4 +32,10 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @return
      */
     Page<TrackListVo> findAlbumTrackPage(Long userId, TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage);
+
+    /**
+     * 修改声音信息
+     * @param id
+     */
+    void updateTrackInfo(Long id,TrackInfo trackInfo);
 }

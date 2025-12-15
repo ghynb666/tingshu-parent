@@ -1,11 +1,13 @@
 package com.atguigu.tingshu.album.api;
 
+import cn.hutool.core.bean.BeanUtil;
 import com.atguigu.tingshu.album.service.TrackInfoService;
 import com.atguigu.tingshu.album.service.VodService;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.vo.album.TrackInfoVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,10 +55,24 @@ public class TrackInfoApiController {
 		return Result.ok(trackListVoPage);
 	}
 
+	/**
+	 * 根据声音ID查询声音信息
+	 *
+	 * @param id
+	 * @return
+	 */
+	@Operation(summary = "根据声音ID查询声音信息")
 	@GetMapping("/trackInfo/getTrackInfo/{id}")
-	@Operation(summary = "查询声音信息")
-	public Result<TrackInfo> getTrackInfo(@PathVariable("id") Long id) {
-		 return Result.ok(trackInfoService.getById(id));
+	public Result<TrackInfo> getTrackInfo(@PathVariable Long id) {
+		TrackInfo trackInfo = trackInfoService.getById(id);
+		return Result.ok(trackInfo);
+	}
+
+	@PutMapping("/trackInfo/updateTrackInfo/{id}")
+	@Operation(summary = "修改声音信息")
+	public Result updateTrackInfo(@PathVariable("id")Long id,@RequestBody TrackInfo trackInfo) {
+		trackInfoService.updateTrackInfo(id,trackInfo);
+		return Result.ok();
 	}
 
 }

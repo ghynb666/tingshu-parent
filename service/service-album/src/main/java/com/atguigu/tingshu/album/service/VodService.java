@@ -15,4 +15,10 @@ public interface VodService {
     Map<String, String> uploadTrack(MultipartFile file);
 
     TrackMediaInfoVo getTrackMediaInfoVo(String mediaFileId);
+
+    /**
+     * 删除声音
+     * @param mediaFileId
+     */
+    void deleteMedia(String mediaFileId);
 }
