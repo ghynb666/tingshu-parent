@@ -159,8 +159,18 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
             albumInfo.setTracksForFree(5);
         }
         albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
+        //对提交的专辑的标题，简介进行文本审核
+        String text = albumInfoVo.getAlbumTitle() + albumInfoVo.getAlbumIntro();
+        String suggestion = auditService.textModeration(text);
+        if ("pass".equals(suggestion)) {
+            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_PASS);
+            //TODO es的新增，通过mq异步
+        }else if ("review".equals(suggestion)) {
+            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NEED_REVIEW);
+        }else if ("block".equals(suggestion)){
+            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
+        }
         albumInfoMapper.insert(albumInfo);
-
         //保存专辑与专辑属性关系表
         List<AlbumAttributeValueVo> albumAttributeValueVoList = albumInfoVo.getAlbumAttributeValueVoList();
         if (CollUtil.isNotEmpty(albumAttributeValueVoList)){
@@ -176,18 +186,6 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_SUBSCRIBE,0);
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_BUY,0);
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_COMMENT,0);
-
-        //对提交的专辑的标题，简介进行文本审核
-        String text = albumInfoVo.getAlbumTitle() + albumInfoVo.getAlbumIntro();
-        String suggestion = auditService.textModeration(text);
-        if ("pass".equals(suggestion)) {
-            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_PASS);
-            //TODO es的新增，通过mq异步
-        }else if ("review".equals(suggestion)) {
-            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NEED_REVIEW);
-        }else if ("block".equals(suggestion)){
-            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
-        }
     }
 
     /**
@@ -236,7 +234,6 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     @Transactional(rollbackFor = Exception.class)
     public void updateAlbumInfo(Long id, AlbumInfo albumInfo) {
         albumInfo.setUserId(AuthContextHolder.getUserId());
-        albumInfoMapper.updateById(albumInfo);
         //修改专辑与专辑属性关系表中的数据
         //先删除对应专辑属性值集合数据
         albumAttributeValueMapper.delete(new LambdaQueryWrapper<AlbumAttributeValue>()
@@ -261,6 +258,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
             albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
             // 通过mq从es中删除
         }
+        albumInfoMapper.updateById(albumInfo);
     }
 
     /**

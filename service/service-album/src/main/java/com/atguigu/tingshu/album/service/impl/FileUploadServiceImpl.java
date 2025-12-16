@@ -4,6 +4,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.album.config.MinioConstantProperties;
+import com.atguigu.tingshu.album.service.AuditService;
 import com.atguigu.tingshu.album.service.FileUploadService;
 import com.atguigu.tingshu.common.execption.GuiguException;
 import io.minio.MinioClient;
@@ -37,6 +38,9 @@ public class FileUploadServiceImpl implements FileUploadService {
     @Autowired
     private MinioClient minioClient;
 
+    @Autowired
+    private AuditService auditService;
+
     /**
      * 文件上传
      * @param file
@@ -58,6 +62,11 @@ public class FileUploadServiceImpl implements FileUploadService {
             }
         } catch (Exception e) {
             throw new GuiguException(400, "文件格式有误");
+        }
+        //对图片进行审核
+        String suggestion = auditService.imageModeration(file);
+        if ("block".equals(suggestion) || "review".equals(suggestion)) {
+            throw new GuiguException(500,"图片审核未通过");
         }
         try {
             //获取bucket桶的名字

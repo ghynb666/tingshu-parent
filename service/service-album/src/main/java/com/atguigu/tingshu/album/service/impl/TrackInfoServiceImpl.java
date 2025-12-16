@@ -4,6 +4,7 @@ import com.atguigu.tingshu.album.config.VodConstantProperties;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.mapper.TrackStatMapper;
+import com.atguigu.tingshu.album.service.AuditService;
 import com.atguigu.tingshu.album.service.TrackInfoService;
 import com.atguigu.tingshu.album.service.VodService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
@@ -44,6 +45,9 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 	@Autowired
 	private VodService vodService;
 
+	@Autowired
+	private AuditService auditService;
+
 	/**
 	 * 保存声音
 	 * @param trackInfo
@@ -66,6 +70,17 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
 		trackInfo.setSource(SystemConstant.TRACK_SOURCE_USER);
 		trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
+		//5.TODO 调用点播平台发起音频文件审核任务（异步审核）
+		String text = trackInfo.getTrackTitle() + trackInfo.getTrackIntro();
+		String suggestion = auditService.textModeration(text);
+		if ("pass".equals(suggestion)) {
+			trackInfo.setStatus(SystemConstant.TRACK_STATUS_PASS);
+			//TODO es的新增，通过mq异步
+		}else if ("review".equals(suggestion)) {
+			trackInfo.setStatus(SystemConstant.TRACK_STATUS_NEED_REVIEW);
+		}else if ("block".equals(suggestion)){
+			trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
+		}
 		trackInfoMapper.insert(trackInfo);
 		Long trackId = trackInfo.getId();
 		//track_stat声音统计表
@@ -77,9 +92,6 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 		//更新专辑下所包含的声音数量
 		albumInfo.setIncludeTrackCount(albumInfo.getIncludeTrackCount()+1);
 		albumInfoMapper.updateById(albumInfo);
-		//5.TODO 调用点播平台发起音频文件审核任务（异步审核）
-
-
 	}
 
 	public void saveTrackStat(Long trackId,String statType,Integer statNum) {
@@ -111,6 +123,20 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 	public void updateTrackInfo(Long id,TrackInfo trackInfo) {
 		//获取数据库中的旧数据和新数据进行比对
 		TrackInfo trackInfoOld = trackInfoMapper.selectById(id);
+		//比对新提交的文本内容是否发生变动
+		if (!trackInfoOld.getTrackTitle().equals(trackInfo.getTrackTitle()) ||
+				!trackInfoOld.getTrackIntro().equals(trackInfo.getTrackIntro())) {
+			String text = trackInfo.getTrackTitle() + trackInfo.getTrackIntro();
+			String suggestion = auditService.textModeration(text);
+			if ("pass".equals(suggestion)) {
+				trackInfo.setStatus(SystemConstant.TRACK_STATUS_PASS);
+				//TODO es的新增，通过mq异步
+			}else if ("review".equals(suggestion)) {
+				trackInfo.setStatus(SystemConstant.TRACK_STATUS_NEED_REVIEW);
+			}else if ("block".equals(suggestion)){
+				trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
+			}
+		}
 		//比对文件是否被替换
 		if (trackInfoOld != null) {
 			if (!trackInfoOld.getMediaFileId().equals(trackInfo.getMediaFileId())) {
@@ -121,7 +147,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 					trackInfo.setMediaType(trackMediaInfoVo.getType());
 					trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
 					trackInfo.setMediaUrl(trackMediaInfoVo.getMediaUrl());
-					//TODO 安全审核
+					//TODO 音频安全审核
 				}
 				vodService.deleteMedia(trackInfoOld.getMediaFileId());
 			}
