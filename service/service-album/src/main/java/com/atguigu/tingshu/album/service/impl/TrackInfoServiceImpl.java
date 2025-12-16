@@ -14,6 +14,8 @@ import com.atguigu.tingshu.model.album.TrackStat;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
@@ -118,12 +120,48 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 					trackInfo.setMediaSize(trackMediaInfoVo.getSize());
 					trackInfo.setMediaType(trackMediaInfoVo.getType());
 					trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
+					trackInfo.setMediaUrl(trackMediaInfoVo.getMediaUrl());
 					//TODO 安全审核
 				}
 				vodService.deleteMedia(trackInfoOld.getMediaFileId());
 			}
 		}
 		trackInfoMapper.updateById(trackInfo);
+	}
+
+	/**
+	 * 删除声音信息
+	 * @param id
+	 */
+	@Override
+	@Transactional(rollbackFor = Exception.class)
+	public void removeTrackInfo(Long id) {
+
+		//找出当前声音所属的专辑
+		TrackInfo trackInfo = trackInfoMapper.selectById(id);
+		Integer orderNum = trackInfo.getOrderNum();
+		Long albumId = trackInfo.getAlbumId();
+		//确保trackInfo表的连续性
+		trackInfoMapper.update(null,new LambdaUpdateWrapper<TrackInfo>()
+				.eq(TrackInfo::getAlbumId,albumId)
+				.gt(TrackInfo::getOrderNum,orderNum)
+				.setSql("order_num = order_num -1"));
+
+
+		//更新album_info表中数据
+		AlbumInfo albumInfo = albumInfoMapper.selectOne(new LambdaQueryWrapper<AlbumInfo>()
+				.eq(AlbumInfo::getId, albumId)
+				.select(AlbumInfo::getIncludeTrackCount,AlbumInfo::getId));
+		albumInfo.setIncludeTrackCount(albumInfo.getIncludeTrackCount()-1);
+		albumInfoMapper.updateById(albumInfo);
+		//删除声音所对应的统计数据
+		trackStatMapper.delete(new LambdaQueryWrapper<TrackStat>()
+				.eq(TrackStat::getTrackId,id));
+		//删除点播平台的音频
+		vodService.deleteMedia(trackInfo.getMediaFileId());
+
+		//删除track_info表中记录
+		trackInfoMapper.deleteById(id);
 	}
 
 }
