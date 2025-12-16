@@ -32,7 +32,7 @@ public class TrackInfoApiController {
 	@PostMapping("/trackInfo/uploadTrack")
 	@Operation(summary = "上传声音")
 	public Result<Map<String,String>> uploadTrack(MultipartFile file) {
-		//TODO 上传声音至云点播服务
+		// 上传声音至云点播服务
 		Map<String,String> mediaMap = vodService.uploadTrack(file);
 		return Result.ok(mediaMap);
 	}

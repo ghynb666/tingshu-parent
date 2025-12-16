@@ -4,16 +4,17 @@ import com.atguigu.tingshu.album.config.VodConstantProperties;
 import com.atguigu.tingshu.album.service.AuditService;
 import com.atguigu.tingshu.common.execption.GuiguException;
 
-import com.tencentcloudapi.common.AbstractModel;
 import com.tencentcloudapi.common.Credential;
 import com.tencentcloudapi.common.exception.TencentCloudSDKException;
-import com.tencentcloudapi.common.profile.ClientProfile;
-import com.tencentcloudapi.common.profile.HttpProfile;
+import com.tencentcloudapi.ims.v20201229.ImsClient;
+import com.tencentcloudapi.ims.v20201229.models.ImageModerationRequest;
+import com.tencentcloudapi.ims.v20201229.models.ImageModerationResponse;
 import com.tencentcloudapi.tms.v20201229.TmsClient;
 import com.tencentcloudapi.tms.v20201229.models.TextModerationRequest;
 import com.tencentcloudapi.tms.v20201229.models.TextModerationResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Base64;
 
@@ -59,6 +60,34 @@ public class AuditServiceImpl implements AuditService {
             }
         } catch (TencentCloudSDKException e) {
            throw new GuiguException(500,"文本安全审核服务调用失败" + e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * 图片审核
+     * @param fileContent
+     * @return
+     */
+    @Override
+    public String imageModeration(MultipartFile fileContent) {
+        try{
+
+            Credential cred = new Credential(vodConstantProperties.getSecretId(), vodConstantProperties.getSecretKey());
+            // 实例化要请求产品的client对象,clientProfile是可选的
+            ImsClient client = new ImsClient(cred, vodConstantProperties.getRegion());
+            // 实例化一个请求对象,每个接口都会对应一个request对象
+            ImageModerationRequest req = new ImageModerationRequest();
+            req.setFileContent(Base64.getEncoder().encodeToString(fileContent.getBytes()));
+            // 返回的resp是一个ImageModerationResponse的实例，与请求对象对应
+            ImageModerationResponse resp = client.ImageModeration(req);
+            // 输出json格式的字符串回包
+            if (resp != null){
+                String suggestion = resp.getSuggestion();
+                return suggestion.toLowerCase();
+            }
+        } catch (Exception e) {
+            throw new GuiguException(500,"图片审核服务存在异常" + e.getMessage());
         }
         return null;
     }

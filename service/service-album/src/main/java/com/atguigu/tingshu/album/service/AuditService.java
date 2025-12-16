@@ -1,5 +1,7 @@
 package com.atguigu.tingshu.album.service;
 
+import org.springframework.web.multipart.MultipartFile;
+
 /**
  * ClassName:AuditService
  * Package:com.atguigu.tingshu.album.service
@@ -15,4 +17,11 @@ public interface AuditService {
      * 文本审核
      */
     String textModeration(String content);
+
+    /**
+     * 图片审核
+     * @param fileContent
+     * @return
+     */
+    String imageModeration(MultipartFile fileContent);
 }
