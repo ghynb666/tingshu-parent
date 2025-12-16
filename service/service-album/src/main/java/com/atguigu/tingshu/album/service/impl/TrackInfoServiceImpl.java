@@ -70,18 +70,24 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
 		trackInfo.setSource(SystemConstant.TRACK_SOURCE_USER);
 		trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
-		//5.TODO 调用点播平台发起音频文件审核任务（异步审核）
+		//5. 文本审核
 		String text = trackInfo.getTrackTitle() + trackInfo.getTrackIntro();
 		String suggestion = auditService.textModeration(text);
 		if ("pass".equals(suggestion)) {
 			trackInfo.setStatus(SystemConstant.TRACK_STATUS_PASS);
+			//调用点播平台发起音频文件审核任务（异步审核）
+			String taskId = auditService.enableMediaModeration(trackInfo.getMediaFileId());
+			trackInfo.setReviewTaskId(taskId);
+			//设置为审核中
+			trackInfo.setStatus(SystemConstant.TRACK_STATUS_REVIEWING);
+			trackInfoMapper.insert(trackInfo);
 			//TODO es的新增，通过mq异步
 		}else if ("review".equals(suggestion)) {
 			trackInfo.setStatus(SystemConstant.TRACK_STATUS_NEED_REVIEW);
 		}else if ("block".equals(suggestion)){
 			trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
 		}
-		trackInfoMapper.insert(trackInfo);
+
 		Long trackId = trackInfo.getId();
 		//track_stat声音统计表
 		this.saveTrackStat(trackId,SystemConstant.TRACK_STAT_PLAY,0);;
@@ -147,7 +153,10 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 					trackInfo.setMediaType(trackMediaInfoVo.getType());
 					trackInfo.setStatus(SystemConstant.TRACK_STATUS_NO_PASS);
 					trackInfo.setMediaUrl(trackMediaInfoVo.getMediaUrl());
-					//TODO 音频安全审核
+					// 发起音频安全审核
+					String taskId = auditService.enableMediaModeration(trackInfo.getMediaFileId());
+					trackInfo.setReviewTaskId(taskId);
+					trackInfo.setStatus(SystemConstant.TRACK_STATUS_REVIEWING);
 				}
 				vodService.deleteMedia(trackInfoOld.getMediaFileId());
 			}

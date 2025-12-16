@@ -26,6 +26,7 @@ public class SystemConstant {
     public static final String  TRACK_STATUS_PASS="0501";  // 审核通过
     public static final String  TRACK_STATUS_NO_PASS="0502";  // 审核不通过
     public static final String TRACK_STATUS_NEED_REVIEW = "0503";
+    public static final String TRACK_STATUS_REVIEWING = "0504";
 
     //声音来源 0601-用户原创 0602-上传
     public static final String  TRACK_SOURCE_USER="0601";  // 用户原创

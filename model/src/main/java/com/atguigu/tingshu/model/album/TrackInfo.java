@@ -75,8 +75,8 @@ public class TrackInfo extends BaseEntity {
 	@TableField("is_open")
 	private String isOpen;
 
-	//TODO 审核
-//	@Schema(description = "发起审核任务ID")
-//	@TableField("review_task_id")
-//	private String reviewTaskId;
+	// 审核
+	@Schema(description = "发起审核任务ID")
+	@TableField("review_task_id")
+	private String reviewTaskId;
 }

@@ -24,4 +24,14 @@ public interface AuditService {
      * @return
      */
     String imageModeration(MultipartFile fileContent);
+
+    /**
+     * 根据云点播返回的音频的唯一id来发起审核音频的任务
+     */
+    String enableMediaModeration(String mediaFileId);
+
+    /**
+     * 查询音频审核结果
+     */
+    String getMediaModerationResult(String mediaFileId);
 }
