@@ -1,19 +1,84 @@
 package com.atguigu.tingshu.user.service.impl;
 
+
+import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.IdUtil;
+import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.model.user.UserInfo;
 import com.atguigu.tingshu.user.mapper.UserInfoMapper;
 import com.atguigu.tingshu.user.service.UserInfoService;
+import com.atguigu.tingshu.vo.user.UserInfoVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.error.WxErrorException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
 @SuppressWarnings({"all"})
+@RequiredArgsConstructor
 public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> implements UserInfoService {
 
 	@Autowired
 	private UserInfoMapper userInfoMapper;
 
+    @Autowired
+    private WxMaService wxMaService;
+
+    @Autowired
+    private RedisTemplate redisTemplate;
+
+    /**
+     * 微信授权登录
+     * @param code
+     * @return
+     */
+    @Override
+    public Map<String, String> wxLogin(String code) {
+        try {
+            // //1.根据小程序提交code再加appid+appsecret获取微信账户唯一标识 wxOpenId
+            WxMaJscode2SessionResult sessionInfo = wxMaService.getUserService().getSessionInfo(code);
+            //获取openID
+            String openid = sessionInfo.getOpenid();
+
+            //根据微信用户唯一标识查询用户记录
+            UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
+                    .eq(UserInfo::getWxOpenId, openid));
+
+            //3.判断当前用户记录是否存在
+            //3.1若不存在，则需要在用户表中插入新的记录，以及通过mq异步向账户表中初始化信息记录
+            if (userInfo == null) {
+                userInfo = new UserInfo();
+                userInfo.setWxOpenId(openid);
+                userInfo.setNickname(IdUtil.nanoId());
+                userInfo.setAvatarUrl("http://192.168.13.128:9001/tingshu/2025-12-16/eba0cde3-96e4-4577-ab01-431379781e46.jpg");
+                userInfoMapper.insert(userInfo);
+                //TODO 通过mq向账户表中插入新的记录，确保最终一致性
+
+                //生成令牌，同时将用户的相关初始信息放入redis
+                String token = IdUtil.randomUUID();
+                String loginKey = RedisConstant.USER_LOGIN_KEY_PREFIX + openid;
+                UserInfoVo userInfoVo = BeanUtil.copyProperties(userInfo, UserInfoVo.class);
+                redisTemplate.opsForValue().set(loginKey,userInfoVo,RedisConstant.USER_LOGIN_KEY_TIMEOUT, TimeUnit.SECONDS);
+
+                //封装token返回给客户端
+                Map<String, String> map = new HashMap<>();
+                map.put("token", token);
+                return map;
+            }
+        } catch (WxErrorException e) {
+            log.error("微信小程序授权失败，{}",e.getMessage());
+        }
+        return null;
+    }
 }
