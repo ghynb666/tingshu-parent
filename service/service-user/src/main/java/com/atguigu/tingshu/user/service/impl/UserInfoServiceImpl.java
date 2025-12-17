@@ -75,7 +75,7 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
                 accountMap.put("userId", userInfo.getId());
                 accountMap.put("title","首次登录赠送体验金");
                 accountMap.put("amount",new BigDecimal(10));
-                accountMap.put("orderNo",IdUtil.getSnowflakeNextId());
+                accountMap.put("orderNo", String.valueOf(IdUtil.getSnowflakeNextId()));
                 rabbitService.sendMessage(MqConst.EXCHANGE_USER,MqConst.ROUTING_USER_REGISTER,accountMap);
             }
             //生成令牌，同时将用户的相关初始信息放入redis
