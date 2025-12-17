@@ -69,6 +69,7 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
                 userInfo.setNickname(IdUtil.nanoId());
                 userInfo.setAvatarUrl("http://192.168.13.128:9001/tingshu/2025-12-16/eba0cde3-96e4-4577-ab01-431379781e46.jpg");
                 userInfoMapper.insert(userInfo);
+
                 //通过mq向账户表中插入新的记录，确保最终一致性
                 Map<String,Object> accountMap = new HashMap<>();
                 accountMap.put("userId", userInfo.getId());
@@ -76,18 +77,17 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
                 accountMap.put("amount",new BigDecimal(10));
                 accountMap.put("orderNo",IdUtil.getSnowflakeNextId());
                 rabbitService.sendMessage(MqConst.EXCHANGE_USER,MqConst.ROUTING_USER_REGISTER,accountMap);
-
-                //生成令牌，同时将用户的相关初始信息放入redis
-                String token = IdUtil.randomUUID();
-                String loginKey = RedisConstant.USER_LOGIN_KEY_PREFIX + token;
-                UserInfoVo userInfoVo = BeanUtil.copyProperties(userInfo, UserInfoVo.class);
-                redisTemplate.opsForValue().set(loginKey,userInfoVo,RedisConstant.USER_LOGIN_KEY_TIMEOUT, TimeUnit.SECONDS);
-
-                //封装token返回给客户端
-                Map<String, String> map = new HashMap<>();
-                map.put("token", token);
-                return map;
             }
+            //生成令牌，同时将用户的相关初始信息放入redis
+            String token = IdUtil.randomUUID();
+            String loginKey = RedisConstant.USER_LOGIN_KEY_PREFIX + token;
+            UserInfoVo userInfoVo = BeanUtil.copyProperties(userInfo, UserInfoVo.class);
+            redisTemplate.opsForValue().set(loginKey,userInfoVo,RedisConstant.USER_LOGIN_KEY_TIMEOUT, TimeUnit.SECONDS);
+
+            //封装token返回给客户端
+            Map<String, String> map = new HashMap<>();
+            map.put("token", token);
+            return map;
         } catch (WxErrorException e) {
             log.error("微信小程序授权失败，{}",e.getMessage());
         }
