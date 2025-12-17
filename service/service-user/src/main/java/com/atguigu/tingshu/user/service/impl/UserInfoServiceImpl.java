@@ -6,6 +6,8 @@ import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.common.constant.RedisConstant;
+import com.atguigu.tingshu.common.rabbit.constant.MqConst;
+import com.atguigu.tingshu.common.rabbit.service.RabbitService;
 import com.atguigu.tingshu.model.user.UserInfo;
 import com.atguigu.tingshu.user.mapper.UserInfoMapper;
 import com.atguigu.tingshu.user.service.UserInfoService;
@@ -19,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -37,6 +40,9 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
     @Autowired
     private RedisTemplate redisTemplate;
+
+    @Autowired
+    private RabbitService rabbitService;
 
     /**
      * 微信授权登录
@@ -63,11 +69,17 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
                 userInfo.setNickname(IdUtil.nanoId());
                 userInfo.setAvatarUrl("http://192.168.13.128:9001/tingshu/2025-12-16/eba0cde3-96e4-4577-ab01-431379781e46.jpg");
                 userInfoMapper.insert(userInfo);
-                //TODO 通过mq向账户表中插入新的记录，确保最终一致性
+                //通过mq向账户表中插入新的记录，确保最终一致性
+                Map<String,Object> accountMap = new HashMap<>();
+                accountMap.put("userId", userInfo.getId());
+                accountMap.put("title","首次登录赠送体验金");
+                accountMap.put("amount",new BigDecimal(10));
+                accountMap.put("orderNo",IdUtil.getSnowflakeNextId());
+                rabbitService.sendMessage(MqConst.EXCHANGE_USER,MqConst.ROUTING_USER_REGISTER,accountMap);
 
                 //生成令牌，同时将用户的相关初始信息放入redis
                 String token = IdUtil.randomUUID();
-                String loginKey = RedisConstant.USER_LOGIN_KEY_PREFIX + openid;
+                String loginKey = RedisConstant.USER_LOGIN_KEY_PREFIX + token;
                 UserInfoVo userInfoVo = BeanUtil.copyProperties(userInfo, UserInfoVo.class);
                 redisTemplate.opsForValue().set(loginKey,userInfoVo,RedisConstant.USER_LOGIN_KEY_TIMEOUT, TimeUnit.SECONDS);
 
