@@ -2,6 +2,7 @@ package com.atguigu.tingshu.album.api;
 
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
+import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumInfo;
@@ -56,6 +57,7 @@ public class AlbumInfoApiController {
 
 	@PostMapping("/albumInfo/findUserAlbumPage/{page}/{limit}")
 	@Operation(summary = "专辑分页查询")
+	@GuiguLogin(required = true)
 	public Result<Page<AlbumListVo>> findUserAlbumPage(@PathVariable("page") Integer page,
 													   @PathVariable("limit") Integer limit,
 													   @RequestBody AlbumInfoQuery albumInfoQuery) {
