@@ -18,5 +18,5 @@ public interface UserInfoService extends IService<UserInfo> {
      * 跟新用户信息
      * @param userInfoVo
      */
-    void updateUser(UserInfoVo userInfoVo);
+    void updateUser(UserInfoVo userInfoVo,Long userId);
 }

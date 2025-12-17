@@ -87,8 +87,9 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
      * @param userInfoVo
      */
     @Override
-    public void updateUser(UserInfoVo userInfoVo) {
+    public void updateUser(UserInfoVo userInfoVo,Long userId) {
         UserInfo userInfo = BeanUtil.copyProperties(userInfoVo, UserInfo.class);
+        userInfo.setId(userId);
         userInfoMapper.updateById(userInfo);
     }
 }

@@ -46,7 +46,8 @@ public class WxLoginApiController {
     @PostMapping("/updateUser")
     @Operation(summary = "更新用户信息")
     public Result updateUser(@RequestBody UserInfoVo userInfoVo) {
-        userInfoService.updateUser(userInfoVo);
+        Long userId = AuthContextHolder.getUserId();
+        userInfoService.updateUser(userInfoVo,userId);
         return Result.ok();
     }
 
