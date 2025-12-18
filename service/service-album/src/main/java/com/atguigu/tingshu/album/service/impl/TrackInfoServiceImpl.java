@@ -57,7 +57,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 	public void saveTrackInfo(TrackInfo trackInfo) {
 		//根据专辑的id查询
 		AlbumInfo albumInfo = albumInfoMapper.selectById(trackInfo.getAlbumId());
-		//TODO 用户id
+		// 用户id
 		Long userId = AuthContextHolder.getUserId();
 		trackInfo.setUserId(userId);
 		// orderNum

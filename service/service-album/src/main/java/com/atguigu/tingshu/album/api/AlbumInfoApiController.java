@@ -75,11 +75,12 @@ public class AlbumInfoApiController {
 	}
 
 	/**
-	 * TODO  修改专辑
+	 *   修改专辑
 	 * @param id
 	 * @param albumInfoVo
 	 * @return
 	 */
+	@GuiguLogin(required = true)
 	@PutMapping("/albumInfo/updateAlbumInfo/{id}")
 	@Operation(summary = "修改专辑")
 	public Result updateAlbumInfo(@PathVariable("id")Long id,@RequestBody AlbumInfo albumInfo) {
@@ -94,12 +95,13 @@ public class AlbumInfoApiController {
 	}
 
 	/**
-	 *  TODO 该接口必须登录才能访问
+	 *   该接口必须登录才能访问
 	 * 获取用户专辑列表
 	 * @return
 	 */
 	@GetMapping("/albumInfo/findUserAllAlbumList")
 	@Operation(summary = "获取用户专辑列表")
+	@GuiguLogin(required = true)
 	public Result<List<AlbumInfo>> findUserAllAlbumList() {
 		//从ThreadLocal中获取当前用户id
 		Long userId = AuthContextHolder.getUserId();
