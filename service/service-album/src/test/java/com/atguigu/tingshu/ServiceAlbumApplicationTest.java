@@ -1,6 +1,9 @@
 package com.atguigu.tingshu;
 
+import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.album.mapper.BaseCategoryViewMapper;
+import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,10 +25,19 @@ class ServiceAlbumApplicationTest {
   @Autowired
     private BaseCategoryViewMapper baseCategoryViewMapper;
 
+  @Autowired
+  private AlbumFeignClient albumFeignClient;
+
   @Test
   public void test(){
       List<BaseCategoryView> baseCategoryViews = baseCategoryViewMapper.selectList(null);
       System.out.println(baseCategoryViews);
+  }
+
+  @Test
+  public void test2(){
+      Result<AlbumInfo> albumInfo = albumFeignClient.getAlbumInfo(1l);
+      System.out.println(albumInfo);
   }
 
 

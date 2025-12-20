@@ -2,11 +2,13 @@ package com.atguigu.tingshu.album.api;
 
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
+import com.atguigu.tingshu.album.service.BaseCategoryService;
 import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseAttribute;
+import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
@@ -27,6 +29,9 @@ public class AlbumInfoApiController {
 
 	@Autowired
 	private AlbumInfoService albumInfoService;
+
+	@Autowired
+	private BaseCategoryService baseCategoryService;
 
 	@GetMapping("/category/getBaseCategoryList")
 	@Operation(summary = "获取专辑分类列表")
@@ -108,6 +113,18 @@ public class AlbumInfoApiController {
 	    List<AlbumInfo> albumListVoList = albumInfoService.findUserAllAlbumList(userId);
 		return Result.ok(albumListVoList);
 	}
+
+	/**
+	 * 根据三级分类获取分类视图
+	 * @param category3Id
+	 * @return
+	 */
+  @GetMapping("/category/getCategoryView/{category3Id}")
+	@Operation(summary = "根据三级分类获取分类视图")
+	public Result<BaseCategoryView> getCategoryView(@PathVariable("category3Id") Long category3Id) {
+		 BaseCategoryView baseCategoryView	= baseCategoryService.getCategoryView(category3Id);
+		 return Result.ok(baseCategoryView);
+  }
 
 
 }
