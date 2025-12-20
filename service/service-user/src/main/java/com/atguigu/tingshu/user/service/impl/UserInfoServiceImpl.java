@@ -104,4 +104,16 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
         userInfo.setId(userId);
         userInfoMapper.updateById(userInfo);
     }
+
+    /**
+     * 获取用户基本信息
+     * @param userId
+     * @return
+     */
+    @Override
+    public UserInfoVo getUserInfo(Long userId) {
+        UserInfo userInfo = userInfoMapper.selectById(userId);
+        UserInfoVo userInfoVo = BeanUtil.copyProperties(userInfo, UserInfoVo.class);
+        return userInfoVo;
+    }
 }
