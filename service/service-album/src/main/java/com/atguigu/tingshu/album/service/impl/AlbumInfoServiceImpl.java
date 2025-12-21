@@ -8,6 +8,8 @@ import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.album.service.AuditService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.execption.GuiguException;
+import com.atguigu.tingshu.common.rabbit.constant.MqConst;
+import com.atguigu.tingshu.common.rabbit.service.RabbitService;
 import com.atguigu.tingshu.common.result.ResultCodeEnum;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.*;
@@ -66,6 +68,9 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 
     @Autowired
     private AuditService auditService;
+
+    @Autowired
+    private RabbitService rabbitService;
 
     /**
      * 获取
@@ -159,17 +164,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
             albumInfo.setTracksForFree(5);
         }
         albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
-        //对提交的专辑的标题，简介进行文本审核
-        String text = albumInfoVo.getAlbumTitle() + albumInfoVo.getAlbumIntro();
-        String suggestion = auditService.textModeration(text);
-        if ("pass".equals(suggestion)) {
-            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_PASS);
-            //TODO es的新增，通过mq异步
-        }else if ("review".equals(suggestion)) {
-            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NEED_REVIEW);
-        }else if ("block".equals(suggestion)){
-            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
-        }
+
         albumInfoMapper.insert(albumInfo);
         //保存专辑与专辑属性关系表
         List<AlbumAttributeValueVo> albumAttributeValueVoList = albumInfoVo.getAlbumAttributeValueVoList();
@@ -186,6 +181,31 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_SUBSCRIBE,0);
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_BUY,0);
         this.saveAlbumStat(albumInfo.getId(),SystemConstant.ALBUM_STAT_COMMENT,0);
+
+        //对提交的专辑的标题，简介进行文本审核
+        String text = albumInfoVo.getAlbumTitle() + albumInfoVo.getAlbumIntro();
+        String suggestion = auditService.textModeration(text);
+        if ("pass".equals(suggestion)) {
+            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_PASS);
+            // es的新增，通过mq异步
+            rabbitService.sendMessage(
+                    MqConst.EXCHANGE_ALBUM,
+                    MqConst.ROUTING_ALBUM_UPPER,
+                    albumInfo.getId());
+        }else if ("review".equals(suggestion)) {
+            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NEED_REVIEW);
+            rabbitService.sendMessage(
+                    MqConst.EXCHANGE_ALBUM,
+                    MqConst.ROUTING_ALBUM_LOWER,
+                    albumInfo.getId());
+        }else if ("block".equals(suggestion)){
+            albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
+            rabbitService.sendMessage(
+                    MqConst.EXCHANGE_ALBUM,
+                    MqConst.ROUTING_ALBUM_LOWER,
+                    albumInfo.getId());
+        }
+        albumInfoMapper.updateById(albumInfo);
     }
 
     /**
@@ -222,7 +242,12 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         //逻辑删除专辑的数量统计表中数据
         albumStatMapper.delete(new LambdaQueryWrapper<AlbumStat>()
                 .eq(AlbumStat::getAlbumId, id));
-        //TODO 通过mq异步将专辑从es中删除
+        // 通过mq异步将专辑从es中删除
+        rabbitService.sendMessage(
+                MqConst.EXCHANGE_ALBUM,
+                MqConst.ROUTING_ALBUM_LOWER,
+                id
+        );
     }
 
     /**
@@ -250,13 +275,28 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
         String suggestion = auditService.textModeration(text);
         if ("pass".equals(suggestion)) {
             albumInfo.setStatus(SystemConstant.ALBUM_STATUS_PASS);
-            //TODO es的新增，通过mq异步
+            // es的新增，通过mq异步
+            rabbitService.sendMessage(
+                    MqConst.EXCHANGE_ALBUM,
+                    MqConst.ROUTING_ALBUM_UPPER,
+                    albumInfo.getId()
+            );
         }else if ("review".equals(suggestion)) {
             albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NEED_REVIEW);
             // 通过mq从es中删除
+            rabbitService.sendMessage(
+                    MqConst.EXCHANGE_ALBUM,
+                    MqConst.ROUTING_ALBUM_LOWER,
+                    albumInfo.getId()
+            );
         }else if ("block".equals(suggestion)){
             albumInfo.setStatus(SystemConstant.ALBUM_STATUS_NO_PASS);
             // 通过mq从es中删除
+            rabbitService.sendMessage(
+                    MqConst.EXCHANGE_ALBUM,
+                    MqConst.ROUTING_ALBUM_LOWER,
+                    albumInfo.getId()
+            );
         }
         albumInfoMapper.updateById(albumInfo);
     }
@@ -299,7 +339,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
     }
 
     /**
-     * TODO 登录功能还未实现
+     *
      * 保存专辑对应的统计数据
      * @param albumId
      * @param statType

@@ -54,6 +54,7 @@ public class AlbumInfoApiController {
 	 */
 	@PostMapping("/albumInfo/saveAlbumInfo")
 	@Operation(summary = "新增专辑")
+	@GuiguLogin(required = true)
 	public Result saveAlbumInfo(@Validated @RequestBody AlbumInfoVo albumInfoVo) {
 		Long userId = AuthContextHolder.getUserId();
 		albumInfoService.saveAlbumInfo(albumInfoVo,userId);
@@ -72,6 +73,7 @@ public class AlbumInfoApiController {
 		return Result.ok(albumInfoVoPage);
 	}
 
+	@GuiguLogin
 	@DeleteMapping("/albumInfo/removeAlbumInfo/{id}")
 	@Operation(summary = "根据ID删除专辑")
 	public Result removeAlbumInfo(@PathVariable("id") Long id) {
