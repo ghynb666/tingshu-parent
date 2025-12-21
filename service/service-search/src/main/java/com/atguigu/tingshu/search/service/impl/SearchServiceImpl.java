@@ -20,6 +20,9 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 
@@ -36,6 +39,9 @@ public class SearchServiceImpl implements SearchService {
 
     @Autowired
     private UserFeignClient userFeignClient;
+
+    @Autowired
+    private Executor threadPoolTaskExecutor;
     /**
      * 下架专辑
      * @param albumId
@@ -53,49 +59,68 @@ public class SearchServiceImpl implements SearchService {
     public void upperAlbum(Long albumId) {
         AlbumInfoIndex albumInfoIndex = new AlbumInfoIndex();
         //远程调用专辑服务获取专辑的基本信息
-        AlbumInfo albumInfo = albumFeignClient.getAlbumInfo(albumId).getData();
-        Assert.notNull(albumInfo, "专辑:{}不存在", albumId);
-        BeanUtil.copyProperties(albumInfo,albumInfoIndex);
+        CompletableFuture<AlbumInfo> albumInfoCompletableFuture = CompletableFuture.supplyAsync(() -> {
+            AlbumInfo albumInfo = albumFeignClient.getAlbumInfo(albumId).getData();
+            Assert.notNull(albumInfo, "专辑:{}不存在", albumId);
+            BeanUtil.copyProperties(albumInfo, albumInfoIndex);
 
-        List<AlbumAttributeValue> albumAttributeValueVoList = albumInfo.getAlbumAttributeValueVoList();
+            List<AlbumAttributeValue> albumAttributeValueVoList = albumInfo.getAlbumAttributeValueVoList();
 
-        if (CollUtil.isNotEmpty(albumAttributeValueVoList)) {
-            List<AttributeValueIndex> attributeValueIndexList = albumAttributeValueVoList.stream()
-                    .map(albumAttributeValue -> BeanUtil.copyProperties(albumAttributeValue, AttributeValueIndex.class))
-                    .collect(Collectors.toList());
-            albumInfoIndex.setAttributeValueIndexList(attributeValueIndexList);
-        }
+            if (CollUtil.isNotEmpty(albumAttributeValueVoList)) {
+                List<AttributeValueIndex> attributeValueIndexList = albumAttributeValueVoList.stream()
+                        .map(albumAttributeValue -> BeanUtil.copyProperties(albumAttributeValue, AttributeValueIndex.class))
+                        .collect(Collectors.toList());
+                albumInfoIndex.setAttributeValueIndexList(attributeValueIndexList);
+            }
+            return albumInfo;
+        }, threadPoolTaskExecutor);
+
 
         //远程调用专辑服务，根据三级分类获取分类视图
-        BaseCategoryView baseCategoryView = albumFeignClient.getCategoryView(albumInfo.getCategory3Id()).getData();
-        Assert.notNull(baseCategoryView, "分类：{}不存在", albumInfoIndex.getCategory3Id());
-        albumInfoIndex.setCategory2Id(baseCategoryView.getCategory2Id());
-        albumInfoIndex.setCategory1Id(baseCategoryView.getCategory1Id());
+        CompletableFuture<Void> thenAcceptAsyncSetCategoryView = albumInfoCompletableFuture.thenAcceptAsync(albumInfo -> {
+            BaseCategoryView baseCategoryView = albumFeignClient.getCategoryView(albumInfo.getCategory3Id()).getData();
+            Assert.notNull(baseCategoryView, "分类：{}不存在", albumInfoIndex.getCategory3Id());
+            albumInfoIndex.setCategory2Id(baseCategoryView.getCategory2Id());
+            albumInfoIndex.setCategory1Id(baseCategoryView.getCategory1Id());
+        }, threadPoolTaskExecutor);
+
 
         //远程调用用户服务，获取用户的基本信息
-        UserInfoVo userInfoVo = userFeignClient.getUserInfoVo(albumInfo.getUserId()).getData();
-        Assert.notNull(userInfoVo,"用户基本信息,{}不存在",userInfoVo.getId());
-        albumInfoIndex.setAnnouncerName(userInfoVo.getNickname());
+        CompletableFuture<Void> thenAcceptAsyncSetUserInfo = albumInfoCompletableFuture.thenAcceptAsync(albumInfo -> {
+            UserInfoVo userInfoVo = userFeignClient.getUserInfoVo(albumInfo.getUserId()).getData();
+            Assert.notNull(userInfoVo, "用户基本信息,{}不存在", userInfoVo.getId());
+            albumInfoIndex.setAnnouncerName(userInfoVo.getNickname());
+        }, threadPoolTaskExecutor);
+
 
         //统计的数值随机生成
-        int playStatNum = RandomUtil.randomInt(1000, 2000);
-        albumInfoIndex.setPlayStatNum(playStatNum);
+        CompletableFuture<Void> runAsyncSetStat = CompletableFuture.runAsync(() -> {
+            int playStatNum = RandomUtil.randomInt(1000, 2000);
+            albumInfoIndex.setPlayStatNum(playStatNum);
 
-        int subscribeStatNum = RandomUtil.randomInt(800, 1000);
-        albumInfoIndex.setSubscribeStatNum(subscribeStatNum);
+            int subscribeStatNum = RandomUtil.randomInt(800, 1000);
+            albumInfoIndex.setSubscribeStatNum(subscribeStatNum);
 
-        int buyStatNum = RandomUtil.randomInt(100, 500);
-        albumInfoIndex.setBuyStatNum(buyStatNum);
+            int buyStatNum = RandomUtil.randomInt(100, 500);
+            albumInfoIndex.setBuyStatNum(buyStatNum);
 
-        int commentStatNum = RandomUtil.randomInt(500, 1000);
-        albumInfoIndex.setCommentStatNum(commentStatNum);
-        
-        //计算热度
-        BigDecimal bigDecimal1 = new BigDecimal("0.1").multiply(new BigDecimal(playStatNum));
-        BigDecimal bigDecimal2 = new BigDecimal("0.2").multiply(new BigDecimal(subscribeStatNum));
-        BigDecimal bigDecimal3 = new BigDecimal("0.3").multiply(new BigDecimal(buyStatNum));
-        BigDecimal bigDecimal4 = new BigDecimal("0.4").multiply(new BigDecimal(commentStatNum));
-        albumInfoIndex.setHotScore(bigDecimal1.add(bigDecimal2).add(bigDecimal3).add(bigDecimal4).doubleValue());
+            int commentStatNum = RandomUtil.randomInt(500, 1000);
+            albumInfoIndex.setCommentStatNum(commentStatNum);
+
+            //计算热度
+            BigDecimal bigDecimal1 = new BigDecimal("0.1").multiply(new BigDecimal(playStatNum));
+            BigDecimal bigDecimal2 = new BigDecimal("0.2").multiply(new BigDecimal(subscribeStatNum));
+            BigDecimal bigDecimal3 = new BigDecimal("0.3").multiply(new BigDecimal(buyStatNum));
+            BigDecimal bigDecimal4 = new BigDecimal("0.4").multiply(new BigDecimal(commentStatNum));
+            albumInfoIndex.setHotScore(bigDecimal1.add(bigDecimal2).add(bigDecimal3).add(bigDecimal4).doubleValue());
+        }, threadPoolTaskExecutor);
+
+        CompletableFuture.allOf(
+                albumInfoCompletableFuture,
+                thenAcceptAsyncSetCategoryView,
+                thenAcceptAsyncSetUserInfo,
+                runAsyncSetStat
+        ).orTimeout(1, TimeUnit.SECONDS).join();
 
         albumInfoIndexRepository.save(albumInfoIndex);
     }
