@@ -4,20 +4,30 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.core.util.StrUtil;
+import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.SortOrder;
+import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
+import co.elastic.clients.elasticsearch.core.SearchRequest;
+import co.elastic.clients.elasticsearch.core.SearchResponse;
 import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.model.album.AlbumAttributeValue;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.model.search.AttributeValueIndex;
+import com.atguigu.tingshu.query.album.AlbumInfoQuery;
+import com.atguigu.tingshu.query.search.AlbumIndexQuery;
 import com.atguigu.tingshu.search.repository.AlbumInfoIndexRepository;
 import com.atguigu.tingshu.search.service.SearchService;
 import com.atguigu.tingshu.user.client.UserFeignClient;
+import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -42,6 +52,11 @@ public class SearchServiceImpl implements SearchService {
 
     @Autowired
     private Executor threadPoolTaskExecutor;
+
+    @Autowired
+    private ElasticsearchClient elasticsearchClient;
+
+    private static final String INDEX_NAME = "albuminfo";
     /**
      * 下架专辑
      * @param albumId
@@ -123,5 +138,130 @@ public class SearchServiceImpl implements SearchService {
         ).orTimeout(1, TimeUnit.SECONDS).join();
 
         albumInfoIndexRepository.save(albumInfoIndex);
+    }
+
+    /**
+     * 站内搜索
+     * @param albumIndexQuery
+     * @return
+     */
+    @Override
+    public AlbumSearchResponseVo search(AlbumIndexQuery albumIndexQuery) {
+        try {
+            //1.构建DSL语句，基于查询条件构建检索请求对象
+            SearchRequest searchRequest = this.buildDSL(albumIndexQuery);
+            System.err.println("本地检索DSL:");
+            System.out.println(searchRequest);
+            //2. 执行索引库的检索
+            SearchResponse<AlbumInfoIndex> searchResponse = elasticsearchClient.search(searchRequest, AlbumInfoIndex.class);
+            //3.解析ES检索结果
+            return this.parseResult(searchResponse,albumIndexQuery);
+        } catch (IOException e) {
+            log.error("站内搜索异常:{}",e);
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * 构建DSL语句请求对象
+     * @param albumIndexQuery
+     * @return
+     */
+    @Override
+    public SearchRequest buildDSL(AlbumIndexQuery albumIndexQuery) {
+        //1. 创建检索请求构建器对象
+        SearchRequest.Builder builder = new SearchRequest.Builder();
+        //2. 分别给DSL语句设置查询条件，分页，高亮，排序，过滤，请求参数
+        //  2.1 设置请求路径中检索:索引库名称
+        builder.index(INDEX_NAME);
+        //2.2 设置请求体参数中"query"查询条件
+        String keyword = albumIndexQuery.getKeyword();
+        //2.2.1 创建组合三大查询条件bool查询对象
+        BoolQuery.Builder boolQueryBuilder = new BoolQuery.Builder();
+        //2.2.2 设置查询条件-关键字(全文查询专辑标题)
+        if (StrUtil.isNotBlank(keyword)){
+            boolQueryBuilder.must(m->m.match(m1->m1.field("albumTitle").query(keyword)));
+        }
+        //2.2.3 设置查询条件-专辑分类
+        Long category3Id = albumIndexQuery.getCategory3Id();
+        if (category3Id != null) {
+            boolQueryBuilder.filter(f -> f.term(t -> t.field("category3Id").value(category3Id)));
+        }
+        Long category2Id = albumIndexQuery.getCategory2Id();
+        if (category2Id != null) {
+            boolQueryBuilder.filter(f -> f.term(t -> t.field("category2Id").value(category2Id)));
+        }
+        Long category1Id = albumIndexQuery.getCategory1Id();
+        if (category1Id != null) {
+            boolQueryBuilder.filter(f -> f.term(t -> t.field("category1Id").value(category1Id)));
+        }
+        //2.2.4 设置过滤条件-标签 可能提交多个标签 （一组标签条件形式=标签ID:标签值ID）
+        List<String> attributeList = albumIndexQuery.getAttributeList();
+        if (attributeList != null && attributeList.size() > 0) {
+            for (String attribute : attributeList) {
+                //2.2.4.1 每循环一次设置一组标签条件
+                String[] split = attribute.split(":");
+                if (split.length == 2) {
+                    boolQueryBuilder.filter(f -> f.nested(
+                            n -> n.path("attributeValueIndexList")
+                                    .query(q -> q.bool(
+                                            b -> b.must(m -> m.term(t -> t.field("attributeValueIndexList.attributeId").value(split[0])))
+                                                    .must(m -> m.term(t -> t.field("attributeValueIndexList.valueId").value(split[1])))
+                                    ))
+                    ));
+                }
+            }
+        }
+        builder.query(boolQueryBuilder.build()._toQuery());
+        //2.3 设置请求体中的分页数据from和size
+        Integer pageNo = albumIndexQuery.getPageNo();
+        Integer pageSize = albumIndexQuery.getPageSize();
+        int from = (pageNo - 1) * pageSize;
+        builder.from(from).size(pageSize);
+        //2.4 设置请求体参数中的排序sort
+        String order = albumIndexQuery.getOrder();
+        //2.4.1 获取前端提交的排序参数取值 形式[1,2,3]:[desc,asc]
+        if (StrUtil.isNotBlank(order)) {
+            String[] split = order.split(":");
+            if (split.length == 2&&split != null) {
+                //2.4.2 获取排序字段
+                String sortField = "";
+                switch (split[0]) {
+                    case "1":
+                        sortField = "hotScore";
+                        break;
+                    case "2":
+                        sortField = "playStatNum";
+                        break;
+                    case "3":
+                        sortField = "createTime";
+                        break;
+                }
+                //2.4.3 获取排序方式
+                String orderDes = split[1];
+                String finalSortField = sortField;
+                builder.sort(s -> s.field(f -> f.field(finalSortField).order("asc".equals(orderDes) ? SortOrder.Asc : SortOrder.Desc)));
+            }
+        }
+        //2.5 设置请求体参数中的高亮highlight
+        if (StrUtil.isNotBlank(keyword)){
+            builder.highlight(h->h.fields("albumTitle",h1->h1.preTags("<font style='color:red'>").postTags("</font>")));
+        }
+        //2.6 设置请求体参数中的_source指定要查询的字段
+        builder.source(s -> s.filter(f -> f.includes("id", "albumTitle", "albumIntro", "coverUrl", "includeTrackCount", "playStatNum", "createTime", "payType")));
+
+        //3. 返回构建好的请求对象
+        return builder.build();
+    }
+
+    /**
+     * 解析ES检索结果
+     * @param searchResponse
+     * @param albumIndexQuery
+     * @return
+     */
+    @Override
+    public AlbumSearchResponseVo parseResult(SearchResponse<AlbumInfoIndex> searchResponse, AlbumIndexQuery albumIndexQuery) {
+        return null;
     }
 }
