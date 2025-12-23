@@ -10,6 +10,7 @@ import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
+import co.elastic.clients.elasticsearch.core.search.Hit;
 import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.model.album.AlbumAttributeValue;
 import com.atguigu.tingshu.model.album.AlbumInfo;
@@ -21,6 +22,7 @@ import com.atguigu.tingshu.query.search.AlbumIndexQuery;
 import com.atguigu.tingshu.search.repository.AlbumInfoIndexRepository;
 import com.atguigu.tingshu.search.service.SearchService;
 import com.atguigu.tingshu.user.client.UserFeignClient;
+import com.atguigu.tingshu.vo.search.AlbumInfoIndexVo;
 import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +32,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -262,6 +265,34 @@ public class SearchServiceImpl implements SearchService {
      */
     @Override
     public AlbumSearchResponseVo parseResult(SearchResponse<AlbumInfoIndex> searchResponse, AlbumIndexQuery albumIndexQuery) {
-        return null;
+        AlbumSearchResponseVo albumSearchResponseVo = new AlbumSearchResponseVo();
+        Integer pageSize = albumIndexQuery.getPageSize();
+        albumSearchResponseVo.setPageNo(albumIndexQuery.getPageNo());
+        albumSearchResponseVo.setPageSize(pageSize);
+        albumIndexQuery.getPageNo();
+        albumSearchResponseVo.setPageNo(albumIndexQuery.getPageNo());
+        //1. 获取总记录数
+        Long total = searchResponse.hits().total().value();
+        albumSearchResponseVo.setTotal(total);
+        //1.1 根据总记录数计算总页数
+        albumSearchResponseVo.setTotalPages(total % pageSize == 0 ? total / pageSize : total / pageSize + 1);
+
+        //2. 封装检索到的数据
+        List<Hit<AlbumInfoIndex>> hits = searchResponse.hits().hits();
+        if (CollUtil.isNotEmpty(hits)){
+            //2.1 遍历命中记录对象得到hit对象中 _source数据
+            List<AlbumInfoIndexVo> list = hits.stream()
+                    .map(hit -> {
+                        AlbumInfoIndex albumInfoIndex = hit.source();
+                        //处理高亮
+                        if (CollUtil.isNotEmpty(hit.highlight())) {
+                            Map<String, List<String>> highlightMap = hit.highlight();
+                            albumInfoIndex.setAlbumTitle(highlightMap.get("albumTitle").get(0));
+                        }
+                        return BeanUtil.copyProperties(albumInfoIndex, AlbumInfoIndexVo.class);
+                    }).collect(Collectors.toList());
+            albumSearchResponseVo.setList(list);
+        }
+        return albumSearchResponseVo;
     }
 }
