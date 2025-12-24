@@ -1,5 +1,6 @@
 package com.atguigu.tingshu.album.api;
 
+import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.service.BaseCategoryService;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.BaseCategory3;
@@ -28,6 +29,13 @@ public class BaseCategoryApiController {
 	public Result<List<BaseCategory3>> findTopBaseCategory3(@PathVariable Long category1Id) {
 		List<BaseCategory3> list = baseCategoryService.findTopBaseCategory3(category1Id);
 		return Result.ok(list);
+	}
+
+	@GetMapping("/category/getBaseCategoryList/{category1Id}")
+	@Operation(summary = "根据一级分类Id获取全部分类信息")
+	public Result<JSONObject> getBaseCategoryList(@PathVariable Long category1Id) {
+		JSONObject jsonObject = baseCategoryService.getBaseCategoryList(category1Id);
+		return Result.ok(jsonObject);
 	}
 
 }
