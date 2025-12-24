@@ -1,10 +1,17 @@
 package com.atguigu.tingshu.album.api;
 
 import com.atguigu.tingshu.album.service.BaseCategoryService;
+import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.model.album.BaseCategory3;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 
 @Tag(name = "分类管理")
@@ -15,6 +22,13 @@ public class BaseCategoryApiController {
 
 	@Autowired
 	private BaseCategoryService baseCategoryService;
+
+	@GetMapping("/category/findTopBaseCategory3/{category1Id}")
+	@Operation(summary = "根据一级分类Id查询三级分类列表")
+	public Result<List<BaseCategory3>> findTopBaseCategory3(@PathVariable Long category1Id) {
+		List<BaseCategory3> list = baseCategoryService.findTopBaseCategory3(category1Id);
+		return Result.ok(list);
+	}
 
 }
 
