@@ -11,6 +11,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @Tag(name = "搜索专辑管理")
 @RestController
 @RequestMapping("api/search")
@@ -38,6 +41,13 @@ public class SearchApiController {
     public Result<AlbumSearchResponseVo> search(@RequestBody AlbumIndexQuery albumIndexQuery){
         AlbumSearchResponseVo albumSearchResponseVo = searchService.search(albumIndexQuery);
         return Result.ok(albumSearchResponseVo);
+    }
+
+    @GetMapping("/albumInfo/channel/{category1Id}")
+    @Operation(summary = "查询指定一级分类下热门排行专辑")
+    public Result<List<Map<String, Object>>> getHotAlbumsTop6(@PathVariable("category1Id")Long category1Id){
+        List<Map<String, Object>> hotAlbums = searchService.getHotAlbumsTop6(category1Id);
+        return Result.ok(hotAlbums);
     }
 
 

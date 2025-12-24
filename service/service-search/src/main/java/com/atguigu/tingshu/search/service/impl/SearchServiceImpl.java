@@ -6,14 +6,22 @@ import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
+import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.SortOrder;
+import co.elastic.clients.elasticsearch._types.aggregations.Aggregate;
+import co.elastic.clients.elasticsearch._types.aggregations.LongTermsAggregate;
+import co.elastic.clients.elasticsearch._types.aggregations.LongTermsBucket;
+import co.elastic.clients.elasticsearch._types.aggregations.TopHitsAggregate;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.core.search.Hit;
+import co.elastic.clients.json.JsonData;
+import com.alibaba.fastjson.JSON;
 import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.model.album.AlbumAttributeValue;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.BaseCategory3;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.model.search.AttributeValueIndex;
@@ -31,6 +39,8 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -294,5 +304,123 @@ public class SearchServiceImpl implements SearchService {
             albumSearchResponseVo.setList(list);
         }
         return albumSearchResponseVo;
+    }
+
+    /**
+     * 查询指定一级分类下热门排行专辑
+     * @param category1Id
+     * @return
+     */
+    @Override
+    public List<Map<String, Object>> getHotAlbumsTop6(Long category1Id) {
+        try {
+            //先通过远程调用获取一级分类下的三级分类的总的集合
+            List<BaseCategory3> baseCategory3List = albumFeignClient.findTopBaseCategory3(category1Id).getData();
+            Assert.notNull(baseCategory3List, "没有查询到数据");
+
+            //三级分类集合先转换为FieldValue对象
+            //进行es查询时需要创建FieldValue对象
+            List<FieldValue> fieldValueList = baseCategory3List
+                    .stream()
+                    .map(baseCategory3 -> FieldValue.of(baseCategory3.getId()))
+                    .collect(Collectors.toList());
+
+            //构建映射表: category3Id -> basecategory3
+            //后续根据分类id快速获取分类对象
+            Map<Long, BaseCategory3> baseCategory3Map = baseCategory3List
+                    .stream()
+                    .collect(Collectors
+                            .toMap(BaseCategory3::getId, baseCategory3 -> baseCategory3));
+
+            //2. 执行es查询
+            //2.1 构建DSL语句
+            SearchRequest searchRequest = SearchRequest.of(s -> s
+                    .index(INDEX_NAME)
+                    .query(q -> q.terms(t -> t
+                            .field("category3Id")
+                            .terms(t1 -> t1.value(fieldValueList))
+                    ))
+                    .aggregations("categoryId3_agg", a -> a
+                            .terms(t -> t
+                                    .field("category3Id")
+                                    .size(10)
+                            )
+                            //  在 terms 聚合内部添加子聚合 top_hits
+                            .aggregations("top6", subAgg -> subAgg
+                                    .topHits(t -> t
+                                            .size(6)
+                                            .sort(sort -> sort
+                                                    .field(f -> f
+                                                            .field("hotScore")
+                                                            .order(SortOrder.Desc)
+                                                    )
+                                            )
+                                    )
+                            )
+                    )
+                    .size(0)
+            );
+            //发起es查询请求
+            SearchResponse<AlbumInfoIndex> searchResponse = elasticsearchClient.search(searchRequest, AlbumInfoIndex.class);
+
+            //3. 解析结果并封装结果
+            //3.1 获取外层聚合结果
+            LongTermsAggregate categoryId3Agg = searchResponse
+                    .aggregations()
+                    .get("categoryId3_agg")
+                    .lterms();
+
+            //3.2 获取所有分组（桶）
+            List<LongTermsBucket> buckets = categoryId3Agg
+                    .buckets()
+                    .array();
+
+            //3.3 遍历每个分组，封装结果
+            if (CollUtil.isNotEmpty(buckets)){
+                List<Map<String, Object>> resultList = new ArrayList<>();
+                for (LongTermsBucket categoryId3bucket : buckets) {
+                    //处理每个分类
+                    //获取分类id
+                    long category3Id = categoryId3bucket.key();
+                    System.out.println("category3Id:" + category3Id);
+                    //获取子聚合对象
+                    TopHitsAggregate topHitsAggregate = categoryId3bucket
+                            .aggregations()
+                            .get("top6")
+                            .topHits();
+
+                    //获取命中的文档列表
+                    List<Hit<JsonData>> hitsList = topHitsAggregate
+                            .hits()
+                            .hits();
+
+                    //检查当前命中的子聚合是否含有专辑
+                    if (CollUtil.isNotEmpty(hitsList)){
+                        //创建Top6集合
+                        List<AlbumInfoIndex> top6List = new ArrayList<>();
+
+                        //遍历每个命中的文档
+                        for (Hit<JsonData> hit : hitsList) {
+                            String sourceStr = hit.source().toString();
+                            AlbumInfoIndex albumInfoIndex = JSON.parseObject(sourceStr, AlbumInfoIndex.class);
+                            top6List.add(albumInfoIndex);
+                        }
+
+                        //封装map
+                        Map<String, Object> map = new HashMap<>();
+                        map.put("baseCategory3", baseCategory3Map.get(category3Id));
+                        //封装专辑集合
+                        map.put("list", top6List);
+                        resultList.add(map);
+                    }
+
+                }
+                return resultList;
+            }
+            return null;
+        } catch (IOException e) {
+            log.error("查询失败：{}", e.getMessage());
+            throw new RuntimeException(e);
+        }
     }
 }
