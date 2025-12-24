@@ -4,9 +4,12 @@ package com.atguigu.tingshu.album.impl;
 import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.BaseCategory3;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 @Slf4j
@@ -27,6 +30,17 @@ public class AlbumDegradeFeignClient implements AlbumFeignClient {
     @Override
     public Result<BaseCategoryView> getCategoryView(Long category3Id) {
         log.info("远程调用根据三级分类获取分类视图失败");
+        return null;
+    }
+
+    /**
+     * 根据一级分类Id查询三级分类列表
+     * @param category1Id
+     * @return
+     */
+    @Override
+    public Result<List<BaseCategory3>> findTopBaseCategory3(Long category1Id) {
+        log.error("远程调用根据一级分类Id查询三级分类列表失败");
         return null;
     }
 }
