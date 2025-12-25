@@ -4,12 +4,17 @@ package com.atguigu.tingshu.user.service.impl;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.rabbit.constant.MqConst;
 import com.atguigu.tingshu.common.rabbit.service.RabbitService;
 import com.atguigu.tingshu.model.user.UserInfo;
+import com.atguigu.tingshu.model.user.UserPaidAlbum;
+import com.atguigu.tingshu.model.user.UserPaidTrack;
 import com.atguigu.tingshu.user.mapper.UserInfoMapper;
+import com.atguigu.tingshu.user.mapper.UserPaidAlbumMapper;
+import com.atguigu.tingshu.user.mapper.UserPaidTrackMapper;
 import com.atguigu.tingshu.user.service.UserInfoService;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -23,8 +28,11 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -43,6 +51,15 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
     @Autowired
     private RabbitService rabbitService;
+
+    @Autowired
+    private UserPaidAlbumMapper userPaidAlbumMapper;
+
+    @Autowired
+    private UserPaidTrackMapper userPaidTrackMapper;
+
+    private static final int PAID = 1;
+    private static final int UNPAID = 0;
 
     /**
      * 微信授权登录
@@ -115,5 +132,56 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
         UserInfo userInfo = userInfoMapper.selectById(userId);
         UserInfoVo userInfoVo = BeanUtil.copyProperties(userInfo, UserInfoVo.class);
         return userInfoVo;
+    }
+
+    /**
+     * 获取用户声音列表付费情况
+     * @param userId
+     * @param albumId
+     * @return
+     */
+    @Override
+    public Map<Long, Integer> userIsPaidTrack(Long userId, Long albumId, List<Long> needCheckBuyStateTrackIds) {
+        Map<Long, Integer> map = new HashMap<>(needCheckBuyStateTrackIds.size());
+
+        //1.查询用户是否购买了专辑
+        Long count = userPaidAlbumMapper.selectCount(new LambdaQueryWrapper<UserPaidAlbum>()
+                .eq(UserPaidAlbum::getUserId, userId)
+                .eq(UserPaidAlbum::getAlbumId, albumId));
+        //2. 判断结果是否大于0
+        if (count > 0) {
+            for (Long needCheckBuyStateTrackId : needCheckBuyStateTrackIds) {
+                map.put(needCheckBuyStateTrackId, PAID);
+            }
+            return map;
+        }
+
+        //查询单声音购买记录
+        List<UserPaidTrack> userPaidTrackList = userPaidTrackMapper.selectList(new LambdaQueryWrapper<UserPaidTrack>()
+                .eq(UserPaidTrack::getUserId, userId)
+                .eq(UserPaidTrack::getAlbumId, albumId)
+                .select(UserPaidTrack::getTrackId));
+
+        //空集合，未购买任何一个音频
+        if (CollUtil.isEmpty(userPaidTrackList)) {
+            for (Long needCheckBuyStateTrackId : needCheckBuyStateTrackIds) {
+                map.put(needCheckBuyStateTrackId, UNPAID);
+            }
+            return map;
+        }
+
+        //先将声音集合转换为声音id集合
+        Set<Long> userPaidTrackIdSet  = userPaidTrackList.stream()
+                .map(UserPaidTrack::getTrackId)
+                .collect(Collectors.toSet());
+
+
+        //逐一对比
+        map = needCheckBuyStateTrackIds.stream()
+                .collect(Collectors.toMap(
+                        trackId -> trackId,
+                        trackId -> userPaidTrackIdSet.contains(trackId) ? PAID : UNPAID));
+
+        return map;
     }
 }
