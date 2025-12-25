@@ -6,6 +6,7 @@ import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.BaseCategory3;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
+import com.atguigu.tingshu.vo.album.AlbumStatVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +42,17 @@ public class AlbumDegradeFeignClient implements AlbumFeignClient {
     @Override
     public Result<List<BaseCategory3>> findTopBaseCategory3(Long category1Id) {
         log.error("远程调用根据一级分类Id查询三级分类列表失败");
+        return null;
+    }
+
+    /**
+     * 根据专辑ID获取专辑统计信息
+     * @param albumId
+     * @return
+     */
+    @Override
+    public Result<AlbumStatVo> getAlbumStatVo(Long albumId) {
+        log.error("远程调用根据专辑ID获取专辑统计信息失败");
         return null;
     }
 }
