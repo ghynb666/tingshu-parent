@@ -7,6 +7,9 @@ import com.atguigu.tingshu.vo.user.UserInfoVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.Map;
+
 @Component
 @Slf4j
 public class UserDegradeFeignClient implements UserFeignClient {
@@ -18,6 +21,19 @@ public class UserDegradeFeignClient implements UserFeignClient {
     @Override
     public Result<UserInfoVo> getUserInfoVo(Long userId) {
         log.info("远程调用用户服务获取用户信息失败");
+        return null;
+    }
+
+    /**
+     * 获取用户声音列表付费情况
+     * @param userId
+     * @param albumId
+     * @param needCheckBuyStateTrackIds
+     * @return
+     */
+    @Override
+    public Result<Map<Long, Integer>> userIsPaidTrack(Long userId, Long albumId, List<Long> needCheckBuyStateTrackIds) {
+        log.error("获取用户声音列表付费情况失败");
         return null;
     }
 }
