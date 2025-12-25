@@ -50,6 +50,13 @@ public class SearchApiController {
         return Result.ok(hotAlbums);
     }
 
+    @GetMapping("/albumInfo/completeSuggest/{keyword}")
+    @Operation(summary = "关键字自动补全")
+    public Result<List<String>> completeSuggest(@PathVariable("keyword")String keyword){
+        List<String> suggest = searchService.completeSuggest(keyword);
+        return Result.ok(suggest);
+    }
+
 
 }
 

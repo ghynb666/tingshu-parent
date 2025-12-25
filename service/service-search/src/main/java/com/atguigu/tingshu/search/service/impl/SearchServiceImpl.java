@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.extra.pinyin.PinyinUtil;
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.FieldValue;
 import co.elastic.clients.elasticsearch._types.SortOrder;
@@ -15,7 +16,10 @@ import co.elastic.clients.elasticsearch._types.aggregations.TopHitsAggregate;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
+import co.elastic.clients.elasticsearch.core.search.CompletionSuggest;
+import co.elastic.clients.elasticsearch.core.search.CompletionSuggestOption;
 import co.elastic.clients.elasticsearch.core.search.Hit;
+import co.elastic.clients.elasticsearch.core.search.Suggestion;
 import co.elastic.clients.json.JsonData;
 import com.alibaba.fastjson.JSON;
 import com.atguigu.tingshu.album.AlbumFeignClient;
@@ -25,9 +29,11 @@ import com.atguigu.tingshu.model.album.BaseCategory3;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.model.search.AttributeValueIndex;
+import com.atguigu.tingshu.model.search.SuggestIndex;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.query.search.AlbumIndexQuery;
 import com.atguigu.tingshu.search.repository.AlbumInfoIndexRepository;
+import com.atguigu.tingshu.search.repository.SuggestIndexRepository;
 import com.atguigu.tingshu.search.service.SearchService;
 import com.atguigu.tingshu.user.client.UserFeignClient;
 import com.atguigu.tingshu.vo.search.AlbumInfoIndexVo;
@@ -35,14 +41,12 @@ import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.elasticsearch.core.suggest.Completion;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -58,6 +62,9 @@ public class SearchServiceImpl implements SearchService {
     private AlbumInfoIndexRepository albumInfoIndexRepository;
 
     @Autowired
+    private SuggestIndexRepository suggestIndexRepository;
+
+    @Autowired
     private AlbumFeignClient albumFeignClient;
 
     @Autowired
@@ -70,6 +77,7 @@ public class SearchServiceImpl implements SearchService {
     private ElasticsearchClient elasticsearchClient;
 
     private static final String INDEX_NAME = "albuminfo";
+    private static final String SUGGEST_INDEX = "suggestinfo";
     /**
      * 下架专辑
      * @param albumId
@@ -151,6 +159,9 @@ public class SearchServiceImpl implements SearchService {
         ).orTimeout(1, TimeUnit.SECONDS).join();
 
         albumInfoIndexRepository.save(albumInfoIndex);
+
+        //向关键词索引库中添加数据
+        this.saveSuggestIndex(albumInfoIndex);
     }
 
     /**
@@ -422,5 +433,143 @@ public class SearchServiceImpl implements SearchService {
             log.error("查询失败：{}", e.getMessage());
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * 将专辑标题存入提词索引库
+     * @param albumInfoIndex
+     */
+    @Override
+    public void saveSuggestIndex(AlbumInfoIndex albumInfoIndex) {
+        //1. 构建提词索引对象
+        SuggestIndex suggestIndex = new SuggestIndex();
+        suggestIndex.setId(albumInfoIndex.getId().toString());
+
+        //专辑标题
+        suggestIndex.setTitle(albumInfoIndex.getAlbumTitle());
+
+        //设置汉字补全字段
+        suggestIndex.setKeyword(new Completion(new String[]{albumInfoIndex.getAlbumTitle()}));
+
+        //设置拼音补全字段
+        String albumTitlePinyin = PinyinUtil.getPinyin(albumInfoIndex.getAlbumTitle(), "");
+        suggestIndex.setKeywordPinyin(new Completion(new String[]{albumTitlePinyin}));
+
+        //设置拼音首字母补全字段
+        String albumTitlefirstLetter = PinyinUtil.getFirstLetter(albumInfoIndex.getAlbumTitle(), "");
+        suggestIndex.setKeywordSequence(new Completion(new String[]{albumTitlefirstLetter}));
+
+        //保存至es
+        suggestIndexRepository.save(suggestIndex);
+    }
+
+    /**
+     * 关键字自动补全
+     * @param keyword
+     * @return
+     */
+    @Override
+    public List<String> completeSuggest(String keyword) {
+//
+        try {
+
+            SearchResponse<SuggestIndex> searchResponse = elasticsearchClient.search(s ->
+                            s.index(SUGGEST_INDEX)  // 指定索引库
+                                    .suggest(
+                                            s1 -> s1
+                                                    // 建议器1：首字母匹配
+                                                    .suggesters("letter-suggest", fs -> fs
+                                                            .prefix(keyword)  // 用户输入的前缀
+                                                            .completion(c -> c
+                                                                    .field("keywordSequence")  // 匹配字段
+                                                                    .size(10)                  // 返回数量
+                                                                    .skipDuplicates(true)      // 跳过重复
+                                                            )
+                                                    )
+                                                    // 建议器2：拼音匹配
+                                                    .suggesters("pinyin-suggest", s2 -> s2
+                                                            .prefix(keyword)
+                                                            .completion(c -> c
+                                                                    .field("keywordPinyin")
+                                                                    .size(10)
+                                                                    .skipDuplicates(true)
+                                                            )
+                                                    )
+                                                    // 建议器3：汉字匹配
+                                                    .suggesters("keyword-suggest", s2 -> s2
+                                                            .prefix(keyword)
+                                                            .completion(c -> c
+                                                                    .field("keyword")
+                                                                    .size(10)
+                                                                    .skipDuplicates(true)
+                                                            )
+                                                    )
+                                    ),
+                    SuggestIndex.class
+            );
+
+            //2. 解析结果并且去重
+            Set<String> set = new HashSet<>();
+            //解析 suggest结果
+            set.addAll(this.parseSuggestResult(searchResponse, "letter_suggest"));
+            set.addAll(this.parseSuggestResult(searchResponse, "pinyin_suggest"));
+            set.addAll(this.parseSuggestResult(searchResponse, "keyword_suggest"));
+
+           //返回结果前判断当前包含德的建议词是否含有10个
+            //若不足十个，则需要通过全文检索进行补充
+            if (set.size() < 10){
+                SearchResponse<AlbumInfoIndex> albumInfoIndexSearchResponse = elasticsearchClient.search(
+                        s -> s.index(INDEX_NAME)
+                                .query(q -> q
+                                        .match(m -> m
+                                                .field("albumTitle")
+                                                .query(keyword)
+                                        )
+                                )
+                        , AlbumInfoIndex.class
+                );
+                List<Hit<AlbumInfoIndex>> hits = albumInfoIndexSearchResponse.hits().hits();
+                if (CollUtil.isNotEmpty( hits)){
+                    for (Hit<AlbumInfoIndex> hit : hits) {
+                        AlbumInfoIndex source = hit.source();
+                        set.add(source.getAlbumTitle());
+                        //超出10个直接截断
+                        if (set.size() >= 10){
+                            break;
+                        }
+                    }
+                }
+            }
+            if (set.size() >= 10 ){
+                return new ArrayList<>(set).subList(0, 10);
+            }else {
+                return new ArrayList<>(set);
+            }
+        } catch (Exception e) {
+            log.error("查询失败：{}", e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * 解析建议结果
+     * @param searchResponse
+     * @param suggestName
+     */
+    @Override
+    public List<String> parseSuggestResult(SearchResponse<SuggestIndex> searchResponse, String suggestName) {
+        //1. 根据建议器德名称获取建议结果列表
+        List<Suggestion<SuggestIndex>> suggestionList = searchResponse.suggest().get(suggestName);
+        List<String> list = new ArrayList<>();
+        //2. 遍历建议结果列表,取出标题
+        if (CollUtil.isNotEmpty(suggestionList)){
+            for (Suggestion<SuggestIndex> suggestion : suggestionList) {
+                for (CompletionSuggestOption<SuggestIndex> option : suggestion.completion().options()) {
+                    String title = option.source().getTitle();
+                    list.add(title);
+                }
+            }
+        }
+        return list;
     }
 }

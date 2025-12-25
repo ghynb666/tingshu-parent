@@ -3,6 +3,7 @@ package com.atguigu.tingshu.search.service;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
 import com.atguigu.tingshu.model.search.AlbumInfoIndex;
+import com.atguigu.tingshu.model.search.SuggestIndex;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.query.search.AlbumIndexQuery;
 import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
@@ -52,4 +53,24 @@ public interface SearchService {
      * @return
      */
     List<Map<String, Object>> getHotAlbumsTop6(Long category1Id);
+
+    /**
+     * 将专辑标题存入提词索引库
+     * @param albumInfoIndex
+     */
+    void saveSuggestIndex(AlbumInfoIndex albumInfoIndex);
+
+    /**
+     * 关键字自动补全
+     * @param keyword
+     * @return
+     */
+    List<String> completeSuggest(String keyword);
+
+    /**
+     * 解析提词索引库结果
+     * @param searchResponse
+     * @param suggestName
+     */
+    List<String> parseSuggestResult(SearchResponse<SuggestIndex> searchResponse, String suggestName);
 }
