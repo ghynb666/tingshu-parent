@@ -17,6 +17,7 @@ import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumAttributeValueVo;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
+import com.atguigu.tingshu.vo.album.AlbumStatVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -336,6 +337,16 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
                 .last("limit 200"));
 
         return albumInfos;
+    }
+
+    /**
+     * 根据专辑ID获取专辑统计信息
+     * @param albumId
+     * @return
+     */
+    @Override
+    public AlbumStatVo getAlbumStatVo(Long albumId) {
+        return albumInfoMapper.getAlbumStatVo(albumId);
     }
 
     /**

@@ -12,6 +12,7 @@ import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumInfoVo;
 import com.atguigu.tingshu.vo.album.AlbumListVo;
+import com.atguigu.tingshu.vo.album.AlbumStatVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -126,6 +127,18 @@ public class AlbumInfoApiController {
 	public Result<BaseCategoryView> getCategoryView(@PathVariable("category3Id") Long category3Id) {
 		 BaseCategoryView baseCategoryView	= baseCategoryService.getCategoryView(category3Id);
 		 return Result.ok(baseCategoryView);
+  }
+
+	/**
+	 * 根据专辑ID获取专辑统计信息
+	 * @param albumId
+	 * @return
+	 */
+  @GetMapping("/albumInfo/getAlbumStatVo/{albumId}")
+	@Operation(summary = "根据专辑ID获取专辑统计信息")
+	public Result<AlbumStatVo> getAlbumStatVo(@PathVariable("albumId") Long albumId) {
+	  AlbumStatVo albumStatVo = albumInfoService.getAlbumStatVo(albumId);
+	  return Result.ok(albumStatVo);
   }
 
 
