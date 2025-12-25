@@ -5,7 +5,7 @@
 <mapper namespace="com.atguigu.tingshu.album.mapper.TrackInfoMapper">
 
 
-    <select id="findAlbumTrackPage" resultType="com.atguigu.tingshu.vo.album.TrackListVo">
+    <select id="findUserTrackPage" resultType="com.atguigu.tingshu.vo.album.TrackListVo">
         SELECT
             ti.album_id,
             ti.id AS trackId,

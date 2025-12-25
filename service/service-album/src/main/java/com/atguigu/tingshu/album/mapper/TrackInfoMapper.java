@@ -12,10 +12,10 @@ import org.apache.ibatis.annotations.Param;
 public interface TrackInfoMapper extends BaseMapper<TrackInfo> {
 
     /**
-     * 查询专辑声音分页列表
+     * 查询当前用户专辑声音分页列表
      * @param trackInfoQuery
      * @param trackListVoPage
      * @return
      */
-    Page<TrackListVo> findAlbumTrackPage(@Param("vo") TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage);
+    Page<TrackListVo> findUserTrackPage(@Param("vo") TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage);
 }

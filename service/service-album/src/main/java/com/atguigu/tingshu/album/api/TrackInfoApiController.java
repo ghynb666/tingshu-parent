@@ -3,10 +3,12 @@ package com.atguigu.tingshu.album.api;
 import cn.hutool.core.bean.BeanUtil;
 import com.atguigu.tingshu.album.service.TrackInfoService;
 import com.atguigu.tingshu.album.service.VodService;
+import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackInfoVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -44,16 +46,44 @@ public class TrackInfoApiController {
 		return Result.ok();
 	}
 
+	/**
+	 * 查询专辑声音分页列表
+	 * @param page
+	 * @param limit
+	 * @param trackInfoQuery
+	 * @return
+	 */
 	@PostMapping("/trackInfo/findUserTrackPage/{page}/{limit}")
-	@Operation(summary = "查询专辑声音分页列表")
+	@Operation(summary = "查询当前用户专辑声音分页列表")
+	@GuiguLogin
 	public Result<Page<TrackListVo>> findAlbumTrackPage(@PathVariable("page")Integer page,
 														@PathVariable("limit")Integer limit,
 														@RequestBody TrackInfoQuery trackInfoQuery) {
 		Page<TrackListVo> trackListVoPage = new Page<>(page,limit);
 		Long userId = AuthContextHolder.getUserId();
-		trackListVoPage = trackInfoService.findAlbumTrackPage(userId,trackInfoQuery,trackListVoPage);
+		trackListVoPage = trackInfoService.findUserTrackPage(userId,trackInfoQuery,trackListVoPage);
 		return Result.ok(trackListVoPage);
 	}
+
+	/**
+	 * TODO 查询专辑声音分页列表
+	 * @param albumId
+	 * @param page
+	 * @param limit
+	 * @return
+	 */
+	@GetMapping("/trackInfo/findAlbumTrackPage/{albumId}/{page}/{limit}")
+	@Operation(summary = "查询专辑声音分页列表")
+	@GuiguLogin(required = false)
+	public Result<Page<AlbumTrackListVo>> findAlbumTrackPage(@PathVariable("albumId")Long albumId,
+															@PathVariable("page") Integer page,
+															@PathVariable("limit")Integer  limit){
+		Page<AlbumTrackListVo> albumTrackListVoPage = new Page<>(page,limit);
+		Long userId = AuthContextHolder.getUserId();
+		albumTrackListVoPage = trackInfoService.findAlbumTrackPage(userId,albumId,albumTrackListVoPage);
+		return Result.ok(albumTrackListVoPage);
+	}
+
 
 	/**
 	 * 根据声音ID查询声音信息

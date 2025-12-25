@@ -2,6 +2,7 @@ package com.atguigu.tingshu.album.service;
 
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
@@ -25,13 +26,13 @@ public interface TrackInfoService extends IService<TrackInfo> {
     void saveTrackStat(Long trackId,String statType,Integer statNum);
 
     /**
-     * 查询专辑声音分页列表
+     * 查询当前用户专辑声音分页列表
      * @param userId
      * @param trackInfoQuery
      * @param trackListVoPage
      * @return
      */
-    Page<TrackListVo> findAlbumTrackPage(Long userId, TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage);
+    Page<TrackListVo> findUserTrackPage(Long userId, TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage);
 
     /**
      * 修改声音信息
@@ -44,4 +45,13 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @param id
      */
     void removeTrackInfo(Long id);
+
+    /**
+     *
+     * @param userId
+     * @param albumId
+     * @param albumTrackListVoPage
+     * @return
+     */
+    Page<AlbumTrackListVo> findAlbumTrackPage(Long userId, Long albumId, Page<AlbumTrackListVo> albumTrackListVoPage);
 }

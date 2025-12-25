@@ -13,6 +13,7 @@ import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.album.TrackStat;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -109,16 +110,16 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 	}
 
 	/**
-	 * 查询专辑声音分页列表
+	 * 查询当前用户专辑声音分页列表
 	 * @param userId
 	 * @param trackInfoQuery
 	 * @param trackListVoPage
 	 * @return
 	 */
 	@Override
-	public Page<TrackListVo> findAlbumTrackPage(Long userId, TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage) {
+	public Page<TrackListVo> findUserTrackPage(Long userId, TrackInfoQuery trackInfoQuery, Page<TrackListVo> trackListVoPage) {
 		trackInfoQuery.setUserId(userId);
-		return trackInfoMapper.findAlbumTrackPage(trackInfoQuery,trackListVoPage);
+		return trackInfoMapper.findUserTrackPage(trackInfoQuery,trackListVoPage);
 	}
 
 	/**
@@ -197,6 +198,19 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
 		//删除track_info表中记录
 		trackInfoMapper.deleteById(id);
+	}
+
+	/**
+	 * 查询专辑声音分页列表
+	 * @param userId
+	 * @param albumId
+	 * @param albumTrackListVoPage
+	 * @return
+	 */
+	@Override
+	public Page<AlbumTrackListVo> findAlbumTrackPage(Long userId, Long albumId, Page<AlbumTrackListVo> albumTrackListVoPage) {
+
+		return null;
 	}
 
 }
