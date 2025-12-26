@@ -35,5 +35,22 @@
         GROUP BY ti.id
         ORDER BY ti.id
     </select>
+    <select id="getAlbumTrackInfo" resultType="com.atguigu.tingshu.vo.album.AlbumTrackListVo">
+        SELECT
+            ti.id trackId,
+            ti.track_title trackTitle,
+            ti.order_num orderNum,
+            ti.media_duration mediaDuration,
+            ti.create_time createTime,
+            MAX(IF(ts.stat_type = '0701',ts.stat_num,0)) playStatNum,
+            MAX(IF(ts.stat_type = '0704',ts.stat_num,0)) commentStatNum
+        FROM
+            track_info ti
+                LEFT JOIN track_stat ts
+                          ON ti.id = ts.track_id AND ts.is_deleted = 0
+        WHERE ti.album_id = #{albumId} AND ti.is_deleted = 0 and ti.status = '0501'
+        GROUP BY ti.id
+        ORDER BY ti.order_num asc
+    </select>
 </mapper>
 

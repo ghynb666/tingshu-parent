@@ -1,5 +1,6 @@
 package com.atguigu.tingshu.album.service.impl;
 
+import cn.hutool.core.lang.Assert;
 import com.atguigu.tingshu.album.config.VodConstantProperties;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
 import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
@@ -13,9 +14,11 @@ import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.album.TrackStat;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
+import com.atguigu.tingshu.user.client.UserFeignClient;
 import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
+import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -27,7 +30,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.Date;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -48,6 +54,9 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
 	@Autowired
 	private AuditService auditService;
+
+	@Autowired
+	private UserFeignClient userFeignClient;
 
 	/**
 	 * 保存声音
@@ -210,7 +219,78 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 	@Override
 	public Page<AlbumTrackListVo> findAlbumTrackPage(Long userId, Long albumId, Page<AlbumTrackListVo> albumTrackListVoPage) {
 
-		return null;
+		//1. 查询专辑下的所有声音
+		albumTrackListVoPage = trackInfoMapper.getAlbumTrackInfo(albumTrackListVoPage,albumId);
+
+		//2. 获取专辑的基础信息
+		AlbumInfo albumInfo = albumInfoMapper.selectById(albumId);
+			//当前专辑的付费类型
+				String payType = albumInfo.getPayType();
+		//
+		Integer tracksForFree = albumInfo.getTracksForFree();
+
+		//3. 判断用户登录状态
+		if (userId == null){ //用户未登录
+			//3.1 未登录，判断专辑付费类型
+			if (SystemConstant.ALBUM_PAY_TYPE_VIPFREE.equals(payType)
+					||SystemConstant.ALBUM_PAY_TYPE_REQUIRE.equals(payType)){  //VIP免费/专辑付费
+				//过滤掉免费的拼音，将其余音频锁订
+				albumTrackListVoPage.getRecords()
+						.stream()
+						.filter(albumTrackListVo -> albumTrackListVo.getOrderNum() > tracksForFree)
+						.forEach(albumTrackListVo -> albumTrackListVo.setIsShowPaidMark(true));
+			}else if (SystemConstant.ALBUM_PAY_TYPE_FREE.equals(payType)){
+				//专辑免费
+				albumTrackListVoPage.getRecords()
+						.stream()
+						.filter(albumTrackListVo -> albumTrackListVo.getOrderNum() > tracksForFree)
+						.forEach(albumTrackListVo -> albumTrackListVo.setIsShowPaidMark(false));
+			}
+		}else {
+			//3.4 登录，
+			//3.4.1 远程调用获取用户信息，判断是否为VIP
+			UserInfoVo userInfoVo = userFeignClient.getUserInfoVo(userId).getData();
+			Assert.notNull(userInfoVo,"当前{}号用户信息不存在",userId);
+			//判断VIP状态
+			Boolean isVIP = false;
+			if (userInfoVo.getIsVip().intValue() == 1 && userInfoVo.getVipExpireTime().after(new Date())){ //当前用户是VIP且VIP未过期
+				isVIP = true;
+			}
+			Boolean needCheck = false;
+			//3.4.2 判断是否需要检查购买情况
+			//3.4.2.1 专辑=VIP免费并且用户为普通用户
+			if (SystemConstant.ALBUM_PAY_TYPE_VIPFREE.equals(payType) && !isVIP){
+				needCheck = true;
+			}
+			//3.4.2.2 专辑=付费并且用户为任何人
+			if (SystemConstant.ALBUM_PAY_TYPE_REQUIRE.equals(payType)){
+				needCheck = true;
+			}
+
+			//3.4.3 如需检查
+			//3.4.3.1 提取本页中需要检查的声音ID（排除试听的）
+			if (needCheck){
+				List<Long> needCheckTrackIds = albumTrackListVoPage.getRecords()
+						.stream()
+						.filter(albumTrackListVo -> albumTrackListVo.getOrderNum() > tracksForFree)
+						.map(AlbumTrackListVo::getTrackId)
+						.collect(Collectors.toList());
+				//3.4.3.2 远程调用用户服务检查购买情况
+				Map<Long, Integer> map = userFeignClient.userIsPaidTrack(userId, albumId, needCheckTrackIds).getData();
+				Assert.notNull(map,"用户服务检查购买情况失败，用户id:{},专辑id:{}",userId,albumId);
+
+				albumTrackListVoPage.getRecords().stream()
+						.filter(albumTrackListVo -> albumTrackListVo.getOrderNum() > tracksForFree)
+						.forEach(albumTrackListVo -> {
+							if (map.get(albumTrackListVo.getTrackId()).intValue() == 0){
+								albumTrackListVo.setIsShowPaidMark(true);
+							}
+						});
+			}
+
+		}
+
+		return albumTrackListVoPage;
 	}
 
 }
