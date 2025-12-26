@@ -56,8 +56,9 @@ public class GuiguLoginAspect {
         }
         UserInfoVo userInfoVo = (UserInfoVo) userValue;
         //获取到用户信息，将用户信息存入至threadLocal当中
-        AuthContextHolder.setUserId(userInfoVo.getId());
-
+        if (userInfoVo != null) {
+            AuthContextHolder.setUserId(userInfoVo.getId());
+        }
 
         Object result = joinPoint.proceed();
         log.info("后置增强执行");

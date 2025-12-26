@@ -1,5 +1,7 @@
 package com.atguigu.tingshu.user.api;
 
+import com.atguigu.tingshu.common.annotation.GuiguLogin;
+import com.atguigu.tingshu.common.aspect.GuiguLoginAspect;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.user.service.UserInfoService;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
@@ -19,6 +21,8 @@ public class UserInfoApiController {
 
 	@Autowired
 	private UserInfoService userInfoService;
+    @Autowired
+    private GuiguLoginAspect guiguLoginAspect;
 
 	@GetMapping("/userInfo/getUserInfoVo/{userId}")
 	@Operation(summary = "根据id查询用户基本信息")
@@ -36,6 +40,7 @@ public class UserInfoApiController {
 	 */
 	@PostMapping("/userInfo/userIsPaidTrack/{userId}/{albumId}")
 	@Operation(summary = "获取用户声音列表付费情况")
+	@GuiguLogin(required = false)
 	public Result<Map<Long,Integer>> userIsPaidTrack(@PathVariable("userId") Long userId,
 													 @PathVariable("albumId") Long albumId,
 													 @RequestBody List<Long> needCheckBuyStateTrackIds) {
