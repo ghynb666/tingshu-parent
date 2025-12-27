@@ -23,10 +23,9 @@ import co.elastic.clients.elasticsearch.core.search.Suggestion;
 import co.elastic.clients.json.JsonData;
 import com.alibaba.fastjson.JSON;
 import com.atguigu.tingshu.album.AlbumFeignClient;
-import com.atguigu.tingshu.model.album.AlbumAttributeValue;
-import com.atguigu.tingshu.model.album.AlbumInfo;
-import com.atguigu.tingshu.model.album.BaseCategory3;
-import com.atguigu.tingshu.model.album.BaseCategoryView;
+import com.atguigu.tingshu.album.impl.AlbumDegradeFeignClient;
+import com.atguigu.tingshu.common.constant.RedisConstant;
+import com.atguigu.tingshu.model.album.*;
 import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.model.search.AttributeValueIndex;
 import com.atguigu.tingshu.model.search.SuggestIndex;
@@ -42,6 +41,7 @@ import com.atguigu.tingshu.vo.user.UserInfoVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.elasticsearch.core.suggest.Completion;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -75,6 +75,12 @@ public class SearchServiceImpl implements SearchService {
 
     @Autowired
     private ElasticsearchClient elasticsearchClient;
+
+    @Autowired
+    private AlbumDegradeFeignClient albumDegradeFeignClient;
+
+    @Autowired
+    private RedisTemplate redisTemplate;
 
     private static final String INDEX_NAME = "albuminfo";
     private static final String SUGGEST_INDEX = "suggestinfo";
@@ -571,5 +577,64 @@ public class SearchServiceImpl implements SearchService {
             }
         }
         return list;
+    }
+
+    /**
+     * 更新所有分类下排行榜-手动调用
+     */
+    @Override
+    public void updateLatelyAlbumRanking() {
+        try {
+            List<BaseCategory1> baseCategory1List = albumDegradeFeignClient.findAllCategory1().getData();
+            Assert.notNull(baseCategory1List,"一级分类列表获取失败");
+
+            //获取一级分类id集合
+            List<Long> category1Ids = baseCategory1List
+                    .stream()
+                    .map(BaseCategory1::getId)
+                    .collect(Collectors.toList());
+
+            //针对每个分类,挨个遍历5种排序维度
+            for (Long category1Id : category1Ids) {
+                //5种排序维度
+                String[] rankingDimensionArray = new String[]{"hotScore",
+                        "playStatNum", "subscribeStatNum", "buyStatNum", "commentStatNum"};
+                //排行榜redis对应的key
+                String key = RedisConstant.RANKING_KEY_PREFIX + category1Id;
+                for (String rankingDimension : rankingDimensionArray) {
+                    SearchResponse<AlbumInfoIndex> searchResponse = elasticsearchClient.search(s -> s.index(INDEX_NAME)
+                                    .query(q -> q.term(t -> t.field("category1Id").value(category1Id)))
+                                    .sort(sort -> sort.field(f -> f.field(rankingDimension).order(SortOrder.Desc)))
+                                    .size(20)
+                                    .source(source -> source.filter(f -> f.includes(
+                                            "id", "albumTitle", "albumIntro",
+                                            "coverUrl", "includeTrackCount", "playStatNum",
+                                            "createTime", "payType"))),
+                            AlbumInfoIndex.class);
+
+
+                    //解析响应结果
+                    List<Hit<AlbumInfoIndex>> hits = searchResponse.hits().hits();
+                    if (CollUtil.isNotEmpty(hits)){
+                        List<AlbumInfoIndexVo> albumInfoIndexVoTop20List = hits.stream()
+                                .map(hit -> {
+                                    AlbumInfoIndex albumInfoIndex = hit.source();
+                                    //处理高亮
+                                    Map<String, List<String>> highlightMap = hit.highlight();
+                                    String albumTitle = highlightMap.get("albumTitle").get(0);
+                                    albumInfoIndex.setAlbumTitle(albumTitle);
+                                    AlbumInfoIndexVo albumInfoIndexVo = BeanUtil.copyProperties(albumInfoIndex, AlbumInfoIndexVo.class);
+                                    return albumInfoIndexVo;
+                                })
+                                .collect(Collectors.toList());
+                        //将不同分类下的不同维度的top20存入redis
+                        redisTemplate.opsForHash().put(key,rankingDimension,albumInfoIndexVoTop20List);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("更新所有分类下排行榜-手动调用失败，{}", e);
+            throw new RuntimeException(e);
+        }
     }
 }

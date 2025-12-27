@@ -57,6 +57,13 @@ public class SearchApiController {
         return Result.ok(suggest);
     }
 
+    @GetMapping("/albumInfo/updateLatelyAlbumRanking")
+    @Operation(summary = "更新所有分类下排行榜-手动调用")
+    public Result updateLatelyAlbumRanking(){
+        searchService.updateLatelyAlbumRanking();
+        return Result.ok();
+    }
+
 
 }
 

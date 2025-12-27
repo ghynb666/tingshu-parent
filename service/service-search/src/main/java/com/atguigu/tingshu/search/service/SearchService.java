@@ -73,4 +73,9 @@ public interface SearchService {
      * @param suggestName
      */
     List<String> parseSuggestResult(SearchResponse<SuggestIndex> searchResponse, String suggestName);
+
+    /**
+     * 更新所有分类下排行榜-手动调用
+     */
+    void updateLatelyAlbumRanking();
 }
