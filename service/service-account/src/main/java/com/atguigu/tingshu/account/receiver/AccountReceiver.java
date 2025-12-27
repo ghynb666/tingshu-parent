@@ -31,6 +31,7 @@ public class AccountReceiver {
 
     @Autowired
     private UserAccountService userAccountService;
+
     @SneakyThrows
     @RabbitListener(bindings = @QueueBinding(
             exchange = @Exchange(value = MqConst.EXCHANGE_USER,durable = "true"),

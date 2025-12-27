@@ -3,14 +3,13 @@ package com.atguigu.tingshu.user.api;
 import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
+import com.atguigu.tingshu.model.user.UserListenProcess;
 import com.atguigu.tingshu.user.service.UserListenProcessService;
+import com.atguigu.tingshu.vo.user.UserListenProcessVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
@@ -38,6 +37,17 @@ public class UserListenProcessApiController {
 			return Result.ok(trackBreakSecond);
 		}
 		return Result.ok(new BigDecimal(0.00));
+	}
+
+	@PostMapping("/userListenProcess/updateListenProcess")
+	@Operation(summary = "更新播放进度")
+	@GuiguLogin(required = false)
+	public Result updateListenProcess(@RequestBody UserListenProcessVo userListenProcessVo) {
+		Long userId = AuthContextHolder.getUserId();
+		if (userId != null) {
+			userListenProcessService.updateListenProcess(userId,userListenProcessVo);
+		}
+		return Result.ok();
 	}
 
 }

@@ -1,5 +1,7 @@
 package com.atguigu.tingshu.user.service;
 
+import com.atguigu.tingshu.vo.user.UserListenProcessVo;
+
 import java.math.BigDecimal;
 
 public interface UserListenProcessService {
@@ -10,4 +12,11 @@ public interface UserListenProcessService {
      * @return
      */
     BigDecimal getTrackBreakSecond(String trackId,Long userId);
+
+    /**
+     * 更新音频播放进度
+     * @param userId
+     * @param userListenProcessVo
+     */
+    void updateListenProcess(Long userId, UserListenProcessVo userListenProcessVo);
 }

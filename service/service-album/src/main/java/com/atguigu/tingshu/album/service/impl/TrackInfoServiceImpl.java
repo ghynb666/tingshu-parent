@@ -3,6 +3,7 @@ package com.atguigu.tingshu.album.service.impl;
 import cn.hutool.core.lang.Assert;
 import com.atguigu.tingshu.album.config.VodConstantProperties;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
+import com.atguigu.tingshu.album.mapper.AlbumStatMapper;
 import com.atguigu.tingshu.album.mapper.TrackInfoMapper;
 import com.atguigu.tingshu.album.mapper.TrackStatMapper;
 import com.atguigu.tingshu.album.service.AuditService;
@@ -11,6 +12,7 @@ import com.atguigu.tingshu.album.service.VodService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.AlbumStat;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.album.TrackStat;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
@@ -18,6 +20,7 @@ import com.atguigu.tingshu.user.client.UserFeignClient;
 import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
 import com.atguigu.tingshu.vo.album.TrackMediaInfoVo;
+import com.atguigu.tingshu.vo.album.TrackStatMqVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -57,6 +60,8 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
 	@Autowired
 	private UserFeignClient userFeignClient;
+    @Autowired
+    private AlbumStatMapper albumStatMapper;
 
 	/**
 	 * 保存声音
@@ -292,5 +297,39 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 
 		return albumTrackListVoPage;
 	}
+
+	/**
+	 * 更新声音统计数值
+	 * 注意：如果声音被播放，被评论 所属专辑也需要更新统计数值
+	 * @param trackStatMqVo
+	 */
+    @Override
+	@Transactional(rollbackFor = Exception.class)
+    public void updateStat(TrackStatMqVo trackStatMqVo) {
+		//更新音频的统计数据
+		trackStatMapper.update(null,new LambdaUpdateWrapper<TrackStat>()
+				.eq(TrackStat::getTrackId,trackStatMqVo.getTrackId())
+				.eq(TrackStat::getStatType,trackStatMqVo.getStatType())
+				.setSql("stat_num = stat_num + " + trackStatMqVo.getCount()));
+
+		//音频对应专辑的统计数据也需要进行更新
+		//判断当前音频是统计的播放量还是评价量
+		if (SystemConstant.TRACK_STAT_PLAY.equals(trackStatMqVo.getStatType())){
+			//音频所属专辑需要更新播放量
+			albumStatMapper.update(null,new LambdaUpdateWrapper<AlbumStat>()
+					.eq(AlbumStat::getAlbumId,trackStatMqVo.getAlbumId())
+					.eq(AlbumStat::getStatType,SystemConstant.ALBUM_STAT_PLAY)
+					.setSql("stat_num = stat_num + " + trackStatMqVo.getCount()));
+		}
+
+		if (SystemConstant.TRACK_STAT_COMMENT.equals(trackStatMqVo.getStatType())){
+			albumStatMapper.update(null,new LambdaUpdateWrapper<AlbumStat>()
+					.eq(AlbumStat::getAlbumId,trackStatMqVo.getAlbumId())
+					.eq(AlbumStat::getStatType,SystemConstant.ALBUM_STAT_COMMENT)
+					.setSql("stat_num = stat_num + " + trackStatMqVo.getCount()));
+		}
+
+
+    }
 
 }

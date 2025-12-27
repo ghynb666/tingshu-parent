@@ -4,6 +4,7 @@ import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.query.album.TrackInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
+import com.atguigu.tingshu.vo.album.TrackStatMqVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import org.springframework.web.multipart.MultipartFile;
@@ -54,4 +55,11 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @return
      */
     Page<AlbumTrackListVo> findAlbumTrackPage(Long userId, Long albumId, Page<AlbumTrackListVo> albumTrackListVoPage);
+
+    /**
+     * 更新声音统计数值
+     *  注意：如果声音被播放，被评论 所属专辑也需要更新统计数值
+     * @param trackStatMqVo
+     */
+    void updateStat(TrackStatMqVo trackStatMqVo);
 }
