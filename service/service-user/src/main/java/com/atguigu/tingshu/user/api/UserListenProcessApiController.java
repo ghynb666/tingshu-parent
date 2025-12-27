@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 @Tag(name = "用户声音播放进度管理接口")
 @RestController
@@ -53,6 +54,15 @@ public class UserListenProcessApiController {
 			userListenProcessService.updateListenProcess(userId,userListenProcessVo);
 		}
 		return Result.ok();
+	}
+
+	@GetMapping("/userListenProcess/getLatelyTrack")
+	@Operation(summary = "获取用户最近一次播放记录")
+	@GuiguLogin
+	public Result<Map<String,Long>> getLatelyTrack() {
+		Long userId = AuthContextHolder.getUserId();
+	   Map<String,Long> map	= userListenProcessService.getLatelyTrack(userId);
+		return Result.ok(map);
 	}
 
 }

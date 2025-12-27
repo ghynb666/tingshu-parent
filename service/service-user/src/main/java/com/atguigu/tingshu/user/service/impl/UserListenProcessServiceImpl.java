@@ -12,6 +12,8 @@ import com.atguigu.tingshu.user.service.UserListenProcessService;
 import com.atguigu.tingshu.vo.album.TrackStatMqVo;
 import com.atguigu.tingshu.vo.user.UserListenProcessVo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -21,6 +23,8 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Service
@@ -88,7 +92,7 @@ public class UserListenProcessServiceImpl implements UserListenProcessService {
         }
 
         //更新mongo中的数据
-        mongoTemplate.save(listenProcess);
+        mongoTemplate.save(listenProcess,collectionName);
 
         //通过mq异步更新音频的播放次数
         //为确保幂等：若一个用户在单日内连续播放单个音频，在一天内只记录一次播放量
@@ -114,5 +118,28 @@ public class UserListenProcessServiceImpl implements UserListenProcessService {
                     MqConst.ROUTING_TRACK_STAT_UPDATE,
                     trackStatMqVo);
         }
+    }
+
+    /**
+     * 获取用户最近一次播放记录
+     * @param userId
+     * @return
+     */
+    @Override
+    public Map<String, Long> getLatelyTrack(Long userId) {
+        Map<String,Long> map = new HashMap<>();
+        //构建查询条件
+        Query query = new Query();
+        query.addCriteria(Criteria.where("userId").is(userId));
+        query.with(PageRequest.of(0,1, Sort.Direction.DESC,"updateTime"));
+        //查询的集合
+        String collectionName = MongoUtil.getCollectionName(MongoUtil.MongoCollectionEnum.USER_LISTEN_PROCESS, userId);
+        UserListenProcess listenProcess = mongoTemplate.findOne(query, UserListenProcess.class, collectionName);
+        if (listenProcess != null) {
+            map.put("trackId", listenProcess.getTrackId());
+            map.put("albumId", listenProcess.getAlbumId());
+            return map;
+        }
+        return null;
     }
 }
