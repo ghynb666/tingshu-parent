@@ -69,7 +69,6 @@ public class UserListenProcessServiceImpl implements UserListenProcessService {
     @Override
     public void updateListenProcess(Long userId, UserListenProcessVo userListenProcessVo) {
         Long albumId = userListenProcessVo.getAlbumId();
-        BigDecimal breakSecond = userListenProcessVo.getBreakSecond().setScale(0, RoundingMode.HALF_UP);
         Long trackId = userListenProcessVo.getTrackId();
         //先从mongo中查询是否有这个用户对应音频的播放记录
         Query query = new Query();
@@ -78,6 +77,7 @@ public class UserListenProcessServiceImpl implements UserListenProcessService {
         UserListenProcess listenProcess = mongoTemplate.findOne(query, UserListenProcess.class, collectionName);
 
         //若为空则插入，反之更新
+        BigDecimal breakSecond = userListenProcessVo.getBreakSecond().setScale(0, RoundingMode.HALF_UP);
         if (listenProcess == null){
             listenProcess = new UserListenProcess();
             listenProcess.setUserId(userId);
@@ -101,7 +101,7 @@ public class UserListenProcessServiceImpl implements UserListenProcessService {
                 + userId + "_" + albumId + "_" + trackId;
         //每日首次播放时到当日24是的时间差作为过期时间
         long ttl = DateUtil.endOfDay(new Date()).getTime() - System.currentTimeMillis();
-        Boolean ifAbsent = redisTemplate.opsForValue().setIfAbsent(playStatNumKey, "", ttl, TimeUnit.MICROSECONDS);
+        Boolean ifAbsent = redisTemplate.opsForValue().setIfAbsent(playStatNumKey, "", ttl, TimeUnit.MILLISECONDS);
 
         //若是首次播放，则通过mq异步方式为当前音频加一次播放量
         if (ifAbsent){

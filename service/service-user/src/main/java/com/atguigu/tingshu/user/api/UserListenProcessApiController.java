@@ -30,7 +30,7 @@ public class UserListenProcessApiController {
 	 */
 	@GetMapping("/userListenProcess/getTrackBreakSecond/{trackId}")
 	@Operation(summary = "查询当前用户指定声音播放进度")
-	@GuiguLogin(required = false)
+	@GuiguLogin
 	public Result<BigDecimal> getTrackBreakSecond(@PathVariable("trackId") String trackId) {
 		Long userId = AuthContextHolder.getUserId();
 		if (userId != null) {
