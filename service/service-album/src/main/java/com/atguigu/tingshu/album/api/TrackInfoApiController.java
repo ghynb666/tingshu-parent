@@ -98,6 +98,12 @@ public class TrackInfoApiController {
 		return Result.ok(trackInfo);
 	}
 
+	/**
+	 * 修改声音信息
+	 * @param id
+	 * @param trackInfo
+	 * @return
+	 */
 	@PutMapping("/trackInfo/updateTrackInfo/{id}")
 	@Operation(summary = "修改声音信息")
 	public Result updateTrackInfo(@PathVariable("id")Long id,@RequestBody TrackInfo trackInfo) {
@@ -105,6 +111,11 @@ public class TrackInfoApiController {
 		return Result.ok();
 	}
 
+	/**
+	 * 删除声音信息
+	 * @param id
+	 * @return
+	 */
 	 @DeleteMapping("/trackInfo/removeTrackInfo/{id}")
 	@Operation(summary = "删除声音信息")
 	public Result removeTrackInfo(@PathVariable("id")Long id) {
