@@ -3,6 +3,7 @@ package com.atguigu.tingshu.album.api;
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.service.BaseCategoryService;
 import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.model.album.BaseCategory1;
 import com.atguigu.tingshu.model.album.BaseCategory3;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +37,13 @@ public class BaseCategoryApiController {
 	public Result<JSONObject> getBaseCategoryList(@PathVariable Long category1Id) {
 		JSONObject jsonObject = baseCategoryService.getBaseCategoryList(category1Id);
 		return Result.ok(jsonObject);
+	}
+
+	@GetMapping("/category/findAllCategory1")
+	@Operation(summary = "查询所有一级分类列表")
+	public Result<List<BaseCategory1>> findAllCategory1() {
+		List<BaseCategory1> baseCategory1List = baseCategoryService.findAllCategory1();
+		return Result.ok(baseCategory1List);
 	}
 
 }

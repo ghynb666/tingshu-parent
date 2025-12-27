@@ -30,4 +30,10 @@ public interface BaseCategoryService extends IService<BaseCategory1> {
      * @return
      */
     JSONObject getBaseCategoryList(Long category1Id);
+
+    /**
+     * 查询所有一级分类列表
+     * @return
+     */
+    List<BaseCategory1> findAllCategory1();
 }
