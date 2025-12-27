@@ -11,6 +11,7 @@ import com.atguigu.tingshu.query.album.TrackInfoQuery;
 import com.atguigu.tingshu.vo.album.AlbumTrackListVo;
 import com.atguigu.tingshu.vo.album.TrackInfoVo;
 import com.atguigu.tingshu.vo.album.TrackListVo;
+import com.atguigu.tingshu.vo.album.TrackStatVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -121,6 +122,18 @@ public class TrackInfoApiController {
 	public Result removeTrackInfo(@PathVariable("id")Long id) {
 		trackInfoService.removeTrackInfo(id);
 		return Result.ok();
+	 }
+
+	/**
+	 * 获取声音统计信息
+	 * @param trackId
+	 * @return
+	 */
+	 @GetMapping("/trackInfo/getTrackStatVo/{trackId}")
+	@Operation(summary = "获取声音统计信息")
+	public Result<TrackStatVo> getTrackStatVo(@PathVariable("trackId")Long trackId) {
+		 TrackStatVo trackStatVo = trackInfoService.getTrackStatVo(trackId);
+		 return Result.ok(trackStatVo);
 	 }
 
 }

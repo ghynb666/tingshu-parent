@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+
+<mapper namespace="com.atguigu.tingshu.album.mapper.TrackStatMapper">
+
+    <select id="getTrackStatVo" resultType="com.atguigu.tingshu.vo.album.TrackStatVo">
+        SELECT
+            track_id,
+            MAX(IF(stat_type = '0701',stat_num,0)) playStatNum,
+            MAX(IF(stat_type = '0702',stat_num,0)) collectStatNum,
+            MAX(IF(stat_type = '0703',stat_num,0)) praiseStatNum,
+            MAX(IF(stat_type = '0704',stat_num,0)) commentStatNum
+        FROM
+            track_stat
+        WHERE track_id = #{trackId} and is_deleted = 0
+        GROUP BY track_id
+    </select>
+</mapper>
+
