@@ -39,6 +39,11 @@ public class UserListenProcessApiController {
 		return Result.ok(new BigDecimal(0.00));
 	}
 
+	/**
+	 * 更新播放进度
+	 * @param userListenProcessVo
+	 * @return
+	 */
 	@PostMapping("/userListenProcess/updateListenProcess")
 	@Operation(summary = "更新播放进度")
 	@GuiguLogin(required = false)
