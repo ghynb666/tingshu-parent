@@ -637,4 +637,18 @@ public class SearchServiceImpl implements SearchService {
             throw new RuntimeException(e);
         }
     }
+
+    /**
+     * 获取排行榜
+     * @param category1Id
+     * @param dimension
+     * @return
+     */
+    @Override
+    public List<AlbumInfoIndexVo> findRankingList(Long category1Id, Integer dimension) {
+        //从redis中获取排行榜
+        String key = RedisConstant.RANKING_KEY_PREFIX + category1Id;
+        List<AlbumInfoIndexVo> albumInfoIndexVoList = (List<AlbumInfoIndexVo>)redisTemplate.opsForHash().get(key, dimension);
+        return albumInfoIndexVoList;
+    }
 }

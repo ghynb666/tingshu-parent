@@ -6,6 +6,7 @@ import com.atguigu.tingshu.model.search.AlbumInfoIndex;
 import com.atguigu.tingshu.model.search.SuggestIndex;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
 import com.atguigu.tingshu.query.search.AlbumIndexQuery;
+import com.atguigu.tingshu.vo.search.AlbumInfoIndexVo;
 import com.atguigu.tingshu.vo.search.AlbumSearchResponseVo;
 
 import java.util.List;
@@ -78,4 +79,12 @@ public interface SearchService {
      * 更新所有分类下排行榜-手动调用
      */
     void updateLatelyAlbumRanking();
+
+    /**
+     * 获取排行榜
+     * @param category1Id
+     * @param dimension
+     * @return
+     */
+    List<AlbumInfoIndexVo> findRankingList(Long category1Id, Integer dimension);
 }
