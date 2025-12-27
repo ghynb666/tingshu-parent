@@ -4,6 +4,7 @@ package com.atguigu.tingshu.album.impl;
 import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.BaseCategory1;
 import com.atguigu.tingshu.model.album.BaseCategory3;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.vo.album.AlbumStatVo;
@@ -53,6 +54,16 @@ public class AlbumDegradeFeignClient implements AlbumFeignClient {
     @Override
     public Result<AlbumStatVo> getAlbumStatVo(Long albumId) {
         log.error("远程调用根据专辑ID获取专辑统计信息失败");
+        return null;
+    }
+
+    /**
+     * 获取所有一级分类
+     * @return
+     */
+    @Override
+    public Result<List<BaseCategory1>> findAllCategory1() {
+        log.error("远程调用获取所有一级分类失败");
         return null;
     }
 }

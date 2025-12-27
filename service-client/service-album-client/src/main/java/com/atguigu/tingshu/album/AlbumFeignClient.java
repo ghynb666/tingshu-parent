@@ -3,6 +3,7 @@ package com.atguigu.tingshu.album;
 import com.atguigu.tingshu.album.impl.AlbumDegradeFeignClient;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.BaseCategory1;
 import com.atguigu.tingshu.model.album.BaseCategory3;
 import com.atguigu.tingshu.model.album.BaseCategoryView;
 import com.atguigu.tingshu.vo.album.AlbumStatVo;
@@ -32,4 +33,7 @@ public interface AlbumFeignClient {
 
     @GetMapping("/albumInfo/getAlbumStatVo/{albumId}")
     Result<AlbumStatVo> getAlbumStatVo(@PathVariable("albumId") Long albumId);
+
+    @GetMapping("/category/findAllCategory1")
+    Result<List<BaseCategory1>> findAllCategory1();
 }
