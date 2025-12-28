@@ -5,6 +5,7 @@ import com.atguigu.tingshu.album.service.BaseCategoryService;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.BaseCategory1;
 import com.atguigu.tingshu.model.album.BaseCategory3;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,8 +43,10 @@ public class BaseCategoryApiController {
 	@GetMapping("/category/findAllCategory1")
 	@Operation(summary = "查询所有一级分类列表")
 	public Result<List<BaseCategory1>> findAllCategory1() {
-		List<BaseCategory1> baseCategory1List = baseCategoryService.findAllCategory1();
-		return Result.ok(baseCategory1List);
+		LambdaQueryWrapper<BaseCategory1> queryWrapper = new LambdaQueryWrapper<>();
+		queryWrapper.select(BaseCategory1::getId);
+		List<BaseCategory1> list = baseCategoryService.list(queryWrapper);
+		return Result.ok(list);
 	}
 
 }

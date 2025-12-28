@@ -67,7 +67,7 @@ public class SearchApiController {
     @GetMapping("/albumInfo/findRankingList/{category1Id}/{dimension}")
     @Operation(summary = "获取排行榜")
     public Result<List<AlbumInfoIndexVo>> findRankingList(@PathVariable("category1Id")Long category1Id,
-                                                          @PathVariable("dimension")Integer dimension){
+                                                          @PathVariable("dimension")String dimension){
         List<AlbumInfoIndexVo> albumInfoIndexVoList = searchService.findRankingList(category1Id,dimension);
         return Result.ok(albumInfoIndexVoList);
     }

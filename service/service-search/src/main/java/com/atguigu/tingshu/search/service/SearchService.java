@@ -86,5 +86,5 @@ public interface SearchService {
      * @param dimension
      * @return
      */
-    List<AlbumInfoIndexVo> findRankingList(Long category1Id, Integer dimension);
+    List<AlbumInfoIndexVo> findRankingList(Long category1Id, String dimension);
 }

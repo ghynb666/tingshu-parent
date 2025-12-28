@@ -118,8 +118,4 @@ public class BaseCategoryServiceImpl extends ServiceImpl<BaseCategory1Mapper, Ba
 		return jsonObject1;
 	}
 
-    @Override
-    public List<BaseCategory1> findAllCategory1() {
-        return baseCategory1Mapper.selectList(new LambdaQueryWrapper<BaseCategory1>().select(BaseCategory1::getId));
-    }
 }
