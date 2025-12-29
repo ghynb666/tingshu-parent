@@ -75,4 +75,11 @@ public interface AlbumInfoService extends IService<AlbumInfo> {
      * @return
      */
     AlbumStatVo getAlbumStatVo(Long albumId);
+
+    /**
+     * 抽取单独查询专辑数据业务方法
+     * @param id
+     * @return
+     */
+    AlbumInfo getAlbumInfoFromDB(Long id);
 }

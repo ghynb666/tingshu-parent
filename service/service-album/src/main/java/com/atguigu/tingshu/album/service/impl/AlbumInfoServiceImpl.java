@@ -2,15 +2,17 @@ package com.atguigu.tingshu.album.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.RandomUtil;
 import com.alibaba.fastjson.JSONObject;
 import com.atguigu.tingshu.album.mapper.*;
 import com.atguigu.tingshu.album.service.AlbumInfoService;
 import com.atguigu.tingshu.album.service.AuditService;
+import com.atguigu.tingshu.common.annotation.GuiguCache;
+import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.execption.GuiguException;
 import com.atguigu.tingshu.common.rabbit.constant.MqConst;
 import com.atguigu.tingshu.common.rabbit.service.RabbitService;
-import com.atguigu.tingshu.common.result.ResultCodeEnum;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.album.*;
 import com.atguigu.tingshu.query.album.AlbumInfoQuery;
@@ -22,14 +24,17 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static com.atguigu.tingshu.common.constant.SystemConstant.ALBUM_PAY_TYPE_REQUIRE;
@@ -72,6 +77,12 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
 
     @Autowired
     private RabbitService rabbitService;
+
+    @Autowired
+    private RedisTemplate redisTemplate;
+
+    @Autowired
+    private RedissonClient redissonClient;
 
     /**
      * 获取
@@ -146,6 +157,7 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      * @return
      */
     @Override
+    @GuiguCache(prefix="category:baseAttribute:") //将该方法执行查库结果放入缓存，采用分布式锁杜绝缓存击穿
     public List<BaseAttribute> findAttribute(Long category1Id) {
        List<BaseAttribute> baseAttributeList = baseAttributeMapper.selectAttributesWithValues(category1Id);
         return baseAttributeList;
@@ -309,6 +321,57 @@ public class AlbumInfoServiceImpl extends ServiceImpl<AlbumInfoMapper, AlbumInfo
      */
     @Override
     public AlbumInfo getAlbumInfo(Long id) {
+        try {
+            //1. 先查缓存
+            //1.1 缓存命中直接返回，
+            String dataKey = RedisConstant.ALBUM_INFO_PREFIX + id;
+            AlbumInfo albumInfoCache = (AlbumInfo) redisTemplate.opsForValue().get(dataKey);
+            if (albumInfoCache != null) {
+                return albumInfoCache;
+            }
+            //2.未命中，请求尝试获取分布式锁
+            String redissonKey = dataKey + RedisConstant.CACHE_LOCK_SUFFIX;
+            RLock lock = redissonClient.getLock(redissonKey);
+            boolean isFlag = lock.tryLock();
+            //2.1 获取锁成功，查询数据库，随后将数据写入缓存当中，执行完成之后释放锁，返回数据
+            if (isFlag){
+                try {
+                    AlbumInfo albumInfoFromDB = this.getAlbumInfoFromDB(id);
+
+                    //将取到的结果写入缓存
+                    //为了防止缓存雪崩，给新增至缓存的数据的过期时间增加随机值
+                    int ttl = RandomUtil.randomInt(100, 600);
+                    redisTemplate.opsForValue().set(
+                            dataKey,
+                            albumInfoFromDB,
+                            RedisConstant.ALBUM_TIMEOUT + ttl,
+                            TimeUnit.SECONDS);
+
+                    return albumInfoFromDB;
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }finally {
+                    //释放锁
+                    lock.unlock();
+                }
+            }else {
+                return this.getAlbumInfo(id);
+            }
+        } catch (Exception e) {
+            log.error("专辑服务获取专辑信息失败，发生异常,{}",e);
+            return this.getAlbumInfo(id);
+        }
+    }
+
+
+    /**
+     * 根据ID查询专辑信息
+     * @param id
+     * @return
+     */
+    @Override
+    @GuiguCache(prefix = RedisConstant.ALBUM_INFO_PREFIX)
+    public AlbumInfo getAlbumInfoFromDB(Long id) {
         AlbumInfo albumInfo = albumInfoMapper.selectById(id);
         if (albumInfo == null) {
             throw new GuiguException(500,"当前专辑不存在");

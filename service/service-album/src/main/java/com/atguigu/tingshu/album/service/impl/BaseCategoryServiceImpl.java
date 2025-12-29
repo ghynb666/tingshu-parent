@@ -7,6 +7,8 @@ import com.atguigu.tingshu.album.mapper.BaseCategory2Mapper;
 import com.atguigu.tingshu.album.mapper.BaseCategory3Mapper;
 import com.atguigu.tingshu.album.mapper.BaseCategoryViewMapper;
 import com.atguigu.tingshu.album.service.BaseCategoryService;
+import com.atguigu.tingshu.common.annotation.GuiguCache;
+import com.atguigu.tingshu.common.aspect.GuiguCacheAspect;
 import com.atguigu.tingshu.model.album.BaseCategory1;
 import com.atguigu.tingshu.model.album.BaseCategory2;
 import com.atguigu.tingshu.model.album.BaseCategory3;
@@ -36,6 +38,8 @@ public class BaseCategoryServiceImpl extends ServiceImpl<BaseCategory1Mapper, Ba
 
 	@Autowired
 	private BaseCategoryViewMapper baseCategoryViewMapper;
+    @Autowired
+    private GuiguCacheAspect guiguCacheAspect;
 
 	/**
 	 * 根据三级分类获取分类视图
@@ -43,6 +47,7 @@ public class BaseCategoryServiceImpl extends ServiceImpl<BaseCategory1Mapper, Ba
 	 * @return
 	 */
     @Override
+	@GuiguCache(prefix = "category:categoryview:")
     public BaseCategoryView getCategoryView(Long category3Id) {
 		BaseCategoryView baseCategoryView = baseCategoryViewMapper.selectById(category3Id);
 		return baseCategoryView;
@@ -53,6 +58,7 @@ public class BaseCategoryServiceImpl extends ServiceImpl<BaseCategory1Mapper, Ba
 	 * @return
 	 */
     @Override
+	@GuiguCache(prefix = "category:topcategory3:")
     public List<BaseCategory3> findTopBaseCategory3(Long category1Id) {
 		List<BaseCategory2> baseCategory2List = baseCategory2Mapper.selectList(new LambdaQueryWrapper<BaseCategory2>()
 				.eq(BaseCategory2::getCategory1Id, category1Id)
@@ -79,6 +85,7 @@ public class BaseCategoryServiceImpl extends ServiceImpl<BaseCategory1Mapper, Ba
 	 * @return
 	 */
 	@Override
+	@GuiguCache(prefix = "category:categoryby1Id:")
 	public JSONObject getBaseCategoryList(Long category1Id) {
 		//现根据一级分类Id获取所有分类
 		List<BaseCategoryView> baseCategoryViews = baseCategoryViewMapper.selectList(new LambdaQueryWrapper<BaseCategoryView>()
