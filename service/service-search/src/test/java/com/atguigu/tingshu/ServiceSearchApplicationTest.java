@@ -1,7 +1,10 @@
 package com.atguigu.tingshu;
 
+import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.search.service.SearchService;
 import org.junit.jupiter.api.Test;
+import org.redisson.api.RBloomFilter;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -24,11 +27,15 @@ class ServiceSearchApplicationTest {
     @Autowired
     private SearchService searchService;
 
+    @Autowired
+    private RedissonClient redissonClient;
+
     @Test
     public void testBatchSave(){
-        for (long i = 0; i < 1606; i++) {
+        RBloomFilter<Long> bloomFilter = redissonClient.getBloomFilter(RedisConstant.ALBUM_BLOOM_FILTER);
+        for (long i = 0; i < 1607; i++) {
             try {
-                searchService.upperAlbum(i);
+                bloomFilter.add(i);
             } catch (Exception e) {
                 e.printStackTrace();
                 continue;
