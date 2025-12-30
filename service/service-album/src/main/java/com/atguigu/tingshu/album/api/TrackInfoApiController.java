@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.Map;
 
 @Tag(name = "声音管理")
@@ -134,6 +135,20 @@ public class TrackInfoApiController {
 	public Result<TrackStatVo> getTrackStatVo(@PathVariable("trackId")Long trackId) {
 		 TrackStatVo trackStatVo = trackInfoService.getTrackStatVo(trackId);
 		 return Result.ok(trackStatVo);
+	 }
+
+	/**
+	 * 基于当前选择购买起始声音得到分集购买列表
+	 * @param trackId
+	 * @return
+	 */
+	 @GuiguLogin
+	 @GetMapping("/trackInfo/findUserTrackPaidList/{trackId}")
+	@Operation(summary = "获取用户声音分集购买支付列表")
+	public Result<List<Map<String,Object>>> findUserTrackPaidList(@PathVariable("trackId")Long trackId) {
+		 Long userId = AuthContextHolder.getUserId();
+		 List<Map<String,Object>> list = trackInfoService.findUserTrackPaidList(trackId,userId);
+		 return Result.ok(list);
 	 }
 
 }

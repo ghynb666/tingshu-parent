@@ -1,5 +1,6 @@
 package com.atguigu.tingshu.album.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Assert;
 import com.atguigu.tingshu.album.config.VodConstantProperties;
 import com.atguigu.tingshu.album.mapper.AlbumInfoMapper;
@@ -30,9 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -338,6 +337,70 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
     public TrackStatVo getTrackStatVo(Long trackId) {
 		 TrackStatVo trackStatVo = trackStatMapper.getTrackStatVo(trackId);
         return trackStatVo;
+    }
+
+	/**
+	 * 基于当前选择购买起始声音得到分集购买列表
+	 * @param trackId
+	 * @param userId
+	 * @return
+	 */
+    @Override
+    public List<Map<String, Object>> findUserTrackPaidList(Long trackId, Long userId) {
+		//数据准备
+		List<Map<String,Object>> list = new ArrayList<>();
+
+        //1. 通过trackId查询TrackInfo记录，获取该声音在专辑中的序号(orderNum)和所属的ALbumId
+		TrackInfo trackInfo = trackInfoMapper.selectById(trackId);
+		Integer orderNum = trackInfo.getOrderNum();
+		Long albumId = trackInfo.getAlbumId();
+
+		//初筛出理论上可能购买的音频列表
+		List<TrackInfo> trackInfoList = trackInfoMapper.selectList(new LambdaQueryWrapper<TrackInfo>()
+				.ge(TrackInfo::getOrderNum, orderNum)
+				.eq(TrackInfo::getAlbumId, albumId)
+				.select(TrackInfo::getId));
+
+		//远程调用获取用户已经购买的音频列表
+		List<Long> PaidTrackIds = userFeignClient.findUserPaidTrackList(albumId).getData();
+
+		//再筛选掉已经购买的音频列表
+		if (CollUtil.isNotEmpty(PaidTrackIds)){
+			 trackInfoList = trackInfoList.stream()
+					.filter(track -> !PaidTrackIds.contains(track.getId()))
+					.collect(Collectors.toList());
+		}
+
+		BigDecimal price = albumInfoMapper.selectById(albumId).getPrice();
+		//构建本集选项，
+		Map<String,Object> currMap = new HashMap<>();
+		currMap.put("price",price);
+		currMap.put("name","本集");
+		currMap.put("trackCount",1);
+		list.add(currMap);
+
+		//获取当前可供购买的专辑下的所有音频的数量
+		int size = trackInfoList.size();
+		//可供选择的分集总数最多为6个，本集购买，后10集，后20集，后30集 。。。
+		//每10集作为一个阶梯
+		for (int i = 10; i <= 50 ; i += 10) {
+			if (size > i){
+				Map<String ,Object> map = new HashMap<>();
+				map.put("price",price.multiply(BigDecimal.valueOf(i)));
+				map.put("name","后" + i + "集");
+				map.put("trackCount",i);
+				list.add(map);
+			}else {
+				Map<String, Object> map = new HashMap<>();
+				map.put("name", "全集(" + size + "集）");
+				map.put("price", price.multiply(BigDecimal.valueOf(size)));
+				map.put("trackCount", size);
+				list.add(map);
+				break;
+			}
+		}
+
+		return list;
     }
 
 }
