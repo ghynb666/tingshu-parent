@@ -1,6 +1,7 @@
 package com.atguigu.tingshu.user.client;
 
 import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.model.user.VipServiceConfig;
 import com.atguigu.tingshu.user.client.impl.UserDegradeFeignClient;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -29,5 +30,8 @@ public interface UserFeignClient {
     Result<Map<Long,Integer>> userIsPaidTrack(@PathVariable("userId") Long userId,
                                                      @PathVariable("albumId") Long albumId,
                                                      @RequestBody List<Long> needCheckBuyStateTrackIds);
+
+    @GetMapping("/vipServiceConfig/getVipServiceConfig/{id}")
+    Result<VipServiceConfig> getVipServiceConfig(@PathVariable Long id);
 
 }

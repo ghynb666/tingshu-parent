@@ -2,6 +2,7 @@ package com.atguigu.tingshu.user.client.impl;
 
 
 import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.model.user.VipServiceConfig;
 import com.atguigu.tingshu.user.client.UserFeignClient;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,17 @@ public class UserDegradeFeignClient implements UserFeignClient {
     @Override
     public Result<Map<Long, Integer>> userIsPaidTrack(Long userId, Long albumId, List<Long> needCheckBuyStateTrackIds) {
         log.error("获取用户声音列表付费情况失败");
+        return null;
+    }
+
+    /**
+     * 根据套餐ID查询套餐详情
+     * @param id
+     * @return
+     */
+    @Override
+    public Result<VipServiceConfig> getVipServiceConfig(Long id) {
+        log.error("根据套餐ID查询套餐详情失败,套餐id为：{}",id);
         return null;
     }
 }
