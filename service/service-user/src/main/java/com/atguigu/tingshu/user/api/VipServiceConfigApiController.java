@@ -1,10 +1,18 @@
 package com.atguigu.tingshu.user.api;
 
+import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.model.user.VipServiceConfig;
 import com.atguigu.tingshu.user.service.VipServiceConfigService;
+import com.atguigu.tingshu.vo.order.OrderInfoVo;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @Tag(name = "VIP服务配置管理接口")
 @RestController
@@ -14,6 +22,20 @@ public class VipServiceConfigApiController {
 
 	@Autowired
 	private VipServiceConfigService vipServiceConfigService;
+
+	@GetMapping("/vipServiceConfig/findAll")
+	@Operation(summary = "获取全部VIP会员服务配置信息")
+	public Result<List<VipServiceConfig>> findAll() {
+		List<VipServiceConfig> vipServiceConfigList = vipServiceConfigService.list();
+		return Result.ok(vipServiceConfigList);
+	}
+
+	@GetMapping("/vipServiceConfig/getVipServiceConfig/{id}")
+	@Operation(summary = "根据套餐ID查询套餐详情")
+	public Result<VipServiceConfig> getVipServiceConfig(@PathVariable Long id) {
+		VipServiceConfig vipServiceConfig = vipServiceConfigService.getById(id);
+		return Result.ok(vipServiceConfig);
+	}
 
 }
 
