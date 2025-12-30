@@ -9,6 +9,7 @@ import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.execption.GuiguException;
 import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.order.OrderDetail;
 import com.atguigu.tingshu.model.order.OrderInfo;
 import com.atguigu.tingshu.model.user.VipServiceConfig;
@@ -16,6 +17,7 @@ import com.atguigu.tingshu.order.helper.SignHelper;
 import com.atguigu.tingshu.order.mapper.OrderInfoMapper;
 import com.atguigu.tingshu.order.service.OrderInfoService;
 import com.atguigu.tingshu.user.client.UserFeignClient;
+import com.atguigu.tingshu.vo.album.TrackStatVo;
 import com.atguigu.tingshu.vo.order.OrderDerateVo;
 import com.atguigu.tingshu.vo.order.OrderDetailVo;
 import com.atguigu.tingshu.vo.order.OrderInfoVo;
@@ -33,6 +35,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -167,7 +170,29 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
             }
 
         } else if (SystemConstant.ORDER_ITEM_TYPE_TRACK.equals(itemType)) {
-            //TODO 声音交易单
+            // 声音交易单
+            Long trackId = tradeVo.getItemId();
+            Integer trackCount = tradeVo.getTrackCount();
+            //远程调用专辑服务获取当前要购买的音频列表
+            List<TrackInfo> waitBuyTrackList = albumFeignClient.findPaidTrackInfoList(trackId, trackCount).getData();
+            Assert.notNull(waitBuyTrackList,"不存在待结算的声音,{},{}",trackId,trackCount);
+
+            //远程调用专辑服务获取当前单个音频的价格
+            Long albumId = waitBuyTrackList.get(0).getAlbumId();
+            AlbumInfo albumInfo = albumFeignClient.getAlbumInfo(albumId).getData();
+            Assert.notNull(albumInfo,"专辑{}信息为空",albumId);
+            BigDecimal price = albumInfo.getPrice();
+
+            orderDetailVoList = waitBuyTrackList.stream()
+                    .map(trackInfo -> {
+                        OrderDetailVo orderDetailVo = new OrderDetailVo();
+                        orderDetailVo.setItemId(trackInfo.getId());
+                        orderDetailVo.setItemName(trackInfo.getTrackTitle());
+                        orderDetailVo.setItemPrice(price);
+                        orderDetailVo.setItemUrl(trackInfo.getCoverUrl());
+                        return orderDetailVo;
+                    })
+                    .collect(Collectors.toList());
         }
 
         orderInfoVo.setOrderAmount(orderAmount);
