@@ -3,9 +3,13 @@ package com.atguigu.tingshu.order.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.IdUtil;
+import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.common.config.redis.RedisConfig;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
+import com.atguigu.tingshu.common.execption.GuiguException;
+import com.atguigu.tingshu.model.album.AlbumInfo;
+import com.atguigu.tingshu.model.order.OrderDetail;
 import com.atguigu.tingshu.model.order.OrderInfo;
 import com.atguigu.tingshu.model.user.VipServiceConfig;
 import com.atguigu.tingshu.order.helper.SignHelper;
@@ -16,6 +20,7 @@ import com.atguigu.tingshu.vo.order.OrderDerateVo;
 import com.atguigu.tingshu.vo.order.OrderDetailVo;
 import com.atguigu.tingshu.vo.order.OrderInfoVo;
 import com.atguigu.tingshu.vo.order.TradeVo;
+import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +29,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -41,8 +47,12 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
     @Autowired
     private RedisTemplate redisTemplate;
+
     @Autowired
     private RedisConfig redisConfig;
+
+    @Autowired
+    private AlbumFeignClient albumFeignClient;
 
     /**
      * 订单确认(数据汇总)
@@ -72,7 +82,7 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
             //封装数据
             //订单原始金额
-            orderAmount = vipServiceConfig.getPrice();
+            originalAmount = vipServiceConfig.getPrice();
             //订单减免总金额
             //对比折后价和原价是否相同，若不相同则设置减免总金额
             if (vipServiceConfig.getPrice().compareTo(vipServiceConfig.getDiscountPrice()) != 0){
@@ -100,7 +110,62 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
             }
 
         } else if (SystemConstant.ORDER_ITEM_TYPE_ALBUM.equals(itemType)) {
-            //TODO 专辑交易单
+            // 专辑交易单
+            Long albumId = tradeVo.getItemId();
+            //远程调用用户微服务，检查当前用户是否已经购买了该商品，若已购买该专辑，直接抛异常
+            Boolean isPaid = userFeignClient.isPaidAlbum(albumId).getData();
+            if (isPaid){
+                throw new RuntimeException("用户已经购买了该专辑,"+ albumId);
+            }
+
+            //远程调用获取专辑详情信息，
+            AlbumInfo albumInfo = albumFeignClient.getAlbumInfo(albumId).getData();
+            Assert.notNull(albumInfo,"当前要查询的id为:{}的专辑详情不存在",albumId);
+
+            //远程调用用户微服务，检查当前用户的VIP是否过期
+            UserInfoVo userInfoVo = userFeignClient.getUserInfoVo(userId).getData();
+            Assert.notNull(userInfoVo,"当前用户不存在:", userId);
+
+            //判断当前VIP是否过期
+            Boolean isVIP = false;
+            if (userInfoVo.getIsVip().intValue() == 1 && userInfoVo.getVipExpireTime().after(new Date())){
+                isVIP = true;
+            }
+
+            //当前专辑的原价
+            originalAmount = albumInfo.getPrice();
+
+            //折扣策略
+            //若不为VIP且专辑有普通折扣，按普通折扣价格计算
+            if (!isVIP && albumInfo.getDiscount().intValue() != -1){
+               orderAmount = albumInfo.getPrice().multiply(albumInfo.getDiscount());
+            }
+            //若为VIP且专辑有VIP专属的折扣，按照 VIP进行折扣
+            if (isVIP && albumInfo.getVipDiscount().intValue() != -1){
+                orderAmount = albumInfo.getPrice().multiply(albumInfo.getVipDiscount());
+            }
+
+            //计算差价
+            if (orderAmount.compareTo(originalAmount) != 0){
+                derateAmount = originalAmount.subtract(orderAmount);
+            }
+
+            //封装订单明细数据
+            OrderDetailVo orderDetailVo = new OrderDetailVo();
+            orderDetailVo.setItemId(albumId);
+            orderDetailVo.setItemName(albumInfo.getAlbumTitle());
+            orderDetailVo.setItemPrice(originalAmount);
+            orderDetailVo.setItemUrl(albumInfo.getCoverUrl());
+            orderDetailVoList.add(orderDetailVo);
+
+            if (orderAmount.compareTo(originalAmount) != 0){
+                OrderDerateVo orderDerateVo = new OrderDerateVo();
+                orderDerateVo.setRemarks("专辑限时优惠" + derateAmount);
+                orderDerateVo.setDerateType(SystemConstant.ORDER_DERATE_ALBUM_DISCOUNT);
+                orderDerateVo.setDerateAmount(derateAmount);
+                orderDerateVoList.add(orderDerateVo);
+            }
+
         } else if (SystemConstant.ORDER_ITEM_TYPE_TRACK.equals(itemType)) {
             //TODO 声音交易单
         }
