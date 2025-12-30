@@ -1,8 +1,16 @@
 package com.atguigu.tingshu.order.api;
 
+import com.atguigu.tingshu.common.annotation.GuiguLogin;
+import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.order.service.OrderInfoService;
+import com.atguigu.tingshu.vo.order.OrderInfoVo;
+import com.atguigu.tingshu.vo.order.TradeVo;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -15,6 +23,15 @@ public class OrderInfoApiController {
 	@Autowired
 	private OrderInfoService orderInfoService;
 
+
+	@PostMapping("/orderInfo/trade")
+	@Operation(summary = "订单确认(数据汇总)")
+	@GuiguLogin
+	public Result<OrderInfoVo> trade(@RequestBody TradeVo tradeVo) {
+		Long userId = AuthContextHolder.getUserId();
+	    OrderInfoVo orderInfoVo	= orderInfoService.trade(tradeVo,userId);
+		return Result.ok(orderInfoVo);
+	}
 
 }
 
