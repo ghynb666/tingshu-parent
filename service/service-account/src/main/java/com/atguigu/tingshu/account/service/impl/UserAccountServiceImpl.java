@@ -7,6 +7,7 @@ import com.atguigu.tingshu.account.service.UserAccountService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.model.account.UserAccount;
 import com.atguigu.tingshu.model.account.UserAccountDetail;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,5 +68,21 @@ public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserA
         userAccountDetail.setAmount(amount);
         userAccountDetail.setOrderNo(orderNo);
         userAccountDetailMapper.insert(userAccountDetail);
+    }
+
+    /**
+     * 获取账户可用余额
+     * @param userId
+     * @return
+     */
+    @Override
+    public BigDecimal getAvailableAmount(Long userId) {
+        UserAccount userAccount = userAccountMapper.selectOne(new LambdaQueryWrapper<UserAccount>()
+                .eq(UserAccount::getUserId, userId)
+                .select(UserAccount::getAvailableAmount));
+        if (userAccount != null) {
+            return userAccount.getAvailableAmount();
+        }
+        return new BigDecimal(0.00);
     }
 }

@@ -23,4 +23,11 @@ public interface UserAccountService extends IService<UserAccount> {
      * @param orderNo
      */
     void saveUserAccountDetail(Long userId, String title, String accountTradeTypeDeposit, BigDecimal amount, String orderNo);
+
+    /**
+     * 获取账户可用余额
+     * @param userId
+     * @return
+     */
+    BigDecimal getAvailableAmount(Long userId);
 }
