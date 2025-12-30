@@ -10,6 +10,7 @@ import com.atguigu.tingshu.common.annotation.GuiguCache;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.rabbit.constant.MqConst;
 import com.atguigu.tingshu.common.rabbit.service.RabbitService;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.user.UserInfo;
 import com.atguigu.tingshu.model.user.UserPaidAlbum;
 import com.atguigu.tingshu.model.user.UserPaidTrack;
@@ -185,5 +186,22 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
                         trackId -> userPaidTrackIdSet.contains(trackId) ? PAID : UNPAID));
 
         return map;
+    }
+
+    /**
+     * 判断用户是否购买过指定专辑
+     * @param albumId
+     * @return
+     */
+    @Override
+    public Boolean isPaidAlbum(Long albumId) {
+        Long userId = AuthContextHolder.getUserId();
+        Long count = userPaidAlbumMapper.selectCount(new LambdaQueryWrapper<UserPaidAlbum>()
+                .eq(UserPaidAlbum::getUserId, userId)
+                .eq(UserPaidAlbum::getAlbumId, albumId));
+        if(count > 0){
+            return true;
+        }
+        return false;
     }
 }

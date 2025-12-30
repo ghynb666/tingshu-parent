@@ -34,4 +34,7 @@ public interface UserFeignClient {
     @GetMapping("/vipServiceConfig/getVipServiceConfig/{id}")
     Result<VipServiceConfig> getVipServiceConfig(@PathVariable Long id);
 
+    @GetMapping("/userInfo/isPaidAlbum/{albumId}")
+    Result<Boolean> isPaidAlbum(@PathVariable Long albumId);
+
 }

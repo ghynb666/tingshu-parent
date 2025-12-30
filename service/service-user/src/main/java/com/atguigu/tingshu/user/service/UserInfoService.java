@@ -36,4 +36,11 @@ public interface UserInfoService extends IService<UserInfo> {
      * @return
      */
     Map<Long, Integer> userIsPaidTrack(Long userId, Long albumId, List<Long> needCheckBuyStateTrackIds);
+
+    /**
+     * 判断用户是否购买过指定专辑
+     * @param albumId
+     * @return
+     */
+    Boolean isPaidAlbum(Long albumId);
 }

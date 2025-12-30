@@ -47,5 +47,12 @@ public class UserInfoApiController {
 		Map<Long,Integer> map = userInfoService.userIsPaidTrack(userId,albumId,needCheckBuyStateTrackIds);
 		return Result.ok(map);
 	}
+
+	@GetMapping("/userInfo/isPaidAlbum/{albumId}")
+	@Operation(summary = "判断用户是否购买过指定专辑")
+	public Result<Boolean> isPaidAlbum(@PathVariable Long albumId) {
+		 Boolean isPaid = userInfoService.isPaidAlbum(albumId);
+		 return Result.ok(isPaid);
+	}
 }
 

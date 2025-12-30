@@ -48,4 +48,15 @@ public class UserDegradeFeignClient implements UserFeignClient {
         log.error("根据套餐ID查询套餐详情失败,套餐id为：{}",id);
         return null;
     }
+
+    /**
+     * 判断用户是否购买过指定专辑
+     * @param albumId
+     * @return
+     */
+    @Override
+    public Result<Boolean> isPaidAlbum(Long albumId) {
+        log.error("判断用户是否购买过指定专辑失败,{}",albumId);
+        return null;
+    }
 }
