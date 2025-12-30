@@ -151,5 +151,15 @@ public class TrackInfoApiController {
 		 return Result.ok(list);
 	 }
 
+	 @GuiguLogin
+	 @GetMapping("/trackInfo/findPaidTrackInfoList/{trackId}/{trackCount}")
+	@Operation(summary = "根据声音ID+声音数量获取下单付费声音列表")
+	public Result<List<TrackInfo>> findPaidTrackInfoList(@PathVariable("trackId")Long trackId,
+														 @PathVariable("trackCount")Integer trackCount){
+		 Long userId = AuthContextHolder.getUserId();
+		 List<TrackInfo> trackInfoList = trackInfoService.findPaidTrackInfoList(userId,trackId,trackCount);
+	 	return Result.ok(trackInfoList);
+	 }
+
 }
 

@@ -79,4 +79,13 @@ public interface TrackInfoService extends IService<TrackInfo> {
      * @return
      */
     List<Map<String, Object>> findUserTrackPaidList(Long trackId, Long userId);
+
+    /**
+     * 根据声音ID+声音数量获取下单付费声音列表
+     * @param userId
+     * @param trackId
+     * @param trackCount
+     * @return
+     */
+    List<TrackInfo> findPaidTrackInfoList(Long userId, Long trackId, Integer trackCount);
 }

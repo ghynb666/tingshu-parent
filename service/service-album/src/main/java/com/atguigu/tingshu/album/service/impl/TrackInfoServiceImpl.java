@@ -403,4 +403,36 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 		return list;
     }
 
+	/**
+	 * 根据声音ID+声音数量获取下单付费声音列表
+	 * @param userId
+	 * @param trackId
+	 * @param trackCount
+	 * @return
+	 */
+	@Override
+	public List<TrackInfo> findPaidTrackInfoList(Long userId, Long trackId, Integer trackCount) {
+		//通过trackId查询声音所属专辑和在专辑中的顺序
+		TrackInfo trackInfo = trackInfoMapper.selectById(trackId);
+		Integer orderNum = trackInfo.getOrderNum();
+		Long albumId = trackInfo.getAlbumId();
+
+		//通过远程调用获取当前用户所有已经支付的声音ID集合，
+		List<Long> PaidTrackIds = userFeignClient.findUserPaidTrackList(albumId).getData();
+
+
+			List<TrackInfo> trackInfoList = trackInfoMapper.selectList(new LambdaQueryWrapper<TrackInfo>()
+					.eq(TrackInfo::getAlbumId, albumId)
+					.ge(TrackInfo::getOrderNum, orderNum)
+					.notIn(CollUtil.isNotEmpty(PaidTrackIds),TrackInfo::getId, PaidTrackIds)
+					.orderByAsc(TrackInfo::getOrderNum)
+					.last("limit" + trackCount)
+					.select(TrackInfo::getId,
+							TrackInfo::getTrackTitle,
+							TrackInfo::getCoverUrl,
+							TrackInfo::getAlbumId));
+
+		return trackInfoList;
+	}
+
 }

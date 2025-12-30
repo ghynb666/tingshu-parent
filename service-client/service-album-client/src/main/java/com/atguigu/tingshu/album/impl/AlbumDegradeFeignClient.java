@@ -3,10 +3,7 @@ package com.atguigu.tingshu.album.impl;
 
 import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.common.result.Result;
-import com.atguigu.tingshu.model.album.AlbumInfo;
-import com.atguigu.tingshu.model.album.BaseCategory1;
-import com.atguigu.tingshu.model.album.BaseCategory3;
-import com.atguigu.tingshu.model.album.BaseCategoryView;
+import com.atguigu.tingshu.model.album.*;
 import com.atguigu.tingshu.vo.album.AlbumStatVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -64,6 +61,18 @@ public class AlbumDegradeFeignClient implements AlbumFeignClient {
     @Override
     public Result<List<BaseCategory1>> findAllCategory1() {
         log.error("远程调用获取所有一级分类失败");
+        return null;
+    }
+
+    /**
+     * 根据声音ID+声音数量获取下单付费声音列表
+     * @param trackId
+     * @param trackCount
+     * @return
+     */
+    @Override
+    public Result<List<TrackInfo>> findPaidTrackInfoList(Long trackId, Integer trackCount) {
+        log.error("根据声音ID+声音数量获取下单付费声音列表失败");
         return null;
     }
 }
