@@ -3,6 +3,7 @@ package com.atguigu.tingshu.user.api;
 import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.aspect.GuiguLoginAspect;
 import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.user.service.UserInfoService;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +54,14 @@ public class UserInfoApiController {
 	public Result<Boolean> isPaidAlbum(@PathVariable Long albumId) {
 		 Boolean isPaid = userInfoService.isPaidAlbum(albumId);
 		 return Result.ok(isPaid);
+	}
+
+	@GetMapping("/userInfo/findUserPaidTrackList/{albumId}")
+	@Operation(summary = "根据专辑id+用户ID获取用户已购买声音id列表")
+	public Result<List<Long>> findUserPaidTrackList(@PathVariable Long albumId) {
+		Long userId = AuthContextHolder.getUserId();
+	    List<Long> trackIds	= userInfoService.findUserPaidTrackList(albumId,userId);
+		return Result.ok(trackIds);
 	}
 }
 

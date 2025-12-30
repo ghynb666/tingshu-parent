@@ -204,4 +204,25 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
         }
         return false;
     }
+
+    /**
+     * 根据专辑id+用户ID获取用户已购买声音id列表
+     * @param albumId
+     * @param userId
+     * @return
+     */
+    @Override
+    public List<Long> findUserPaidTrackList(Long albumId, Long userId) {
+        List<UserPaidTrack> userPaidTrackList = userPaidTrackMapper.selectList(new LambdaQueryWrapper<UserPaidTrack>()
+                .eq(UserPaidTrack::getUserId, userId)
+                .eq(UserPaidTrack::getAlbumId, albumId)
+                .select(UserPaidTrack::getTrackId));
+        if (CollUtil.isNotEmpty(userPaidTrackList)){
+            List<Long> trackIds = userPaidTrackList.stream()
+                    .map(UserPaidTrack::getTrackId)
+                    .collect(Collectors.toList());
+            return trackIds;
+        }
+        return null;
+    }
 }

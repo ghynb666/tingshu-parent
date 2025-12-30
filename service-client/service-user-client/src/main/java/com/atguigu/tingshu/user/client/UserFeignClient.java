@@ -37,4 +37,7 @@ public interface UserFeignClient {
     @GetMapping("/userInfo/isPaidAlbum/{albumId}")
     Result<Boolean> isPaidAlbum(@PathVariable Long albumId);
 
+    @GetMapping("/userInfo/findUserPaidTrackList/{albumId}")
+    Result<List<Long>> findUserPaidTrackList(@PathVariable Long albumId);
+
 }

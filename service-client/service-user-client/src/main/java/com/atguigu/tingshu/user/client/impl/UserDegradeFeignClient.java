@@ -59,4 +59,15 @@ public class UserDegradeFeignClient implements UserFeignClient {
         log.error("判断用户是否购买过指定专辑失败,{}",albumId);
         return null;
     }
+
+    /**
+     * 根据专辑id+用户ID获取用户已购买声音id列表
+     * @param albumId
+     * @return
+     */
+    @Override
+    public Result<List<Long>> findUserPaidTrackList(Long albumId) {
+        log.error("根据专辑id+用户ID获取用户已购买声音id列表失败,{}",albumId);
+        return null;
+    }
 }
