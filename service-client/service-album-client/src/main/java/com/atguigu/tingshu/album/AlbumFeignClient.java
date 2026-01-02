@@ -37,4 +37,7 @@ public interface AlbumFeignClient {
     @GetMapping("/trackInfo/findPaidTrackInfoList/{trackId}/{trackCount}")
     Result<List<TrackInfo>> findPaidTrackInfoList(@PathVariable("trackId")Long trackId,
                                                          @PathVariable("trackCount")Integer trackCount);
+
+    @GetMapping("/trackInfo/getTrackInfo/{id}")
+    Result<TrackInfo> getTrackInfo(@PathVariable Long id);
 }

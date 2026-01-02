@@ -75,4 +75,14 @@ public class AlbumDegradeFeignClient implements AlbumFeignClient {
         log.error("根据声音ID+声音数量获取下单付费声音列表失败");
         return null;
     }
+
+    /**
+     * 获取声音信息
+     * @param id
+     * @return
+     */
+    @Override
+    public Result<TrackInfo> getTrackInfo(Long id) {
+        return null;
+    }
 }

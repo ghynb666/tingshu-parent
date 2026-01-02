@@ -68,7 +68,7 @@ public class TrackInfoApiController {
 	}
 
 	/**
-	 * TODO 查询专辑声音分页列表
+	 *  查询专辑声音分页列表
 	 * @param albumId
 	 * @param page
 	 * @param limit

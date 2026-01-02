@@ -7,12 +7,14 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.IdUtil;
+import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.common.annotation.GuiguCache;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.rabbit.constant.MqConst;
 import com.atguigu.tingshu.common.rabbit.service.RabbitService;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
+import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.user.*;
 import com.atguigu.tingshu.user.mapper.*;
 import com.atguigu.tingshu.user.service.UserInfoService;
@@ -61,6 +63,9 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
     @Autowired
     private VipServiceConfigMapper vipServiceConfigMapper;
+
+    @Autowired
+    private AlbumFeignClient albumFeignClient;
 
     private static final int PAID = 1;
     private static final int UNPAID = 0;
@@ -285,13 +290,27 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
         } else if (itemType.equals(SystemConstant.ORDER_ITEM_TYPE_TRACK)) {
             //通过订单号来进行幂等性校验
-
+            Long count = userPaidTrackMapper.selectCount(new LambdaQueryWrapper<UserPaidTrack>()
+                    .eq(UserPaidTrack::getUserId, userPaidRecordVo.getUserId()));
+            if (count > 0) {
+                return;
+            }
             //获取要购买的声音列表
+            List<Long> itemIdList = userPaidRecordVo.getItemIdList();
 
             //获取当前要购买的声音隶属于哪个专辑
+            TrackInfo trackInfo = albumFeignClient.getTrackInfo(itemIdList.get(0)).getData();
+            Long albumId = trackInfo.getAlbumId();
 
             //批量插入user_paid_track表
-
+            itemIdList.stream().forEach(itemId -> {
+                UserPaidTrack userPaidTrack = new UserPaidTrack();
+                userPaidTrack.setUserId(userPaidRecordVo.getUserId());
+                userPaidTrack.setTrackId(itemId);
+                userPaidTrack.setAlbumId(albumId);
+                userPaidTrack.setOrderNo(userPaidRecordVo.getOrderNo());
+                userPaidTrackMapper.insert(userPaidTrack);
+            });
 
         } else if (itemType.equals(SystemConstant.ORDER_ITEM_TYPE_ALBUM)) {
             
