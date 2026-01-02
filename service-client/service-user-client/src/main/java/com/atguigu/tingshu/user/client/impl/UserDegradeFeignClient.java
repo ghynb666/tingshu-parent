@@ -5,6 +5,7 @@ import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.user.VipServiceConfig;
 import com.atguigu.tingshu.user.client.UserFeignClient;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
+import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -68,6 +69,17 @@ public class UserDegradeFeignClient implements UserFeignClient {
     @Override
     public Result<List<Long>> findUserPaidTrackList(Long albumId) {
         log.error("根据专辑id+用户ID获取用户已购买声音id列表失败,{}",albumId);
+        return null;
+    }
+
+    /**
+     * 新增用户购买记录（声音、专辑、VIP）
+     * @param userPaidRecordVo
+     * @return
+     */
+    @Override
+    public Result savePaidRecord(UserPaidRecordVo userPaidRecordVo) {
+        log.error("新增用户购买记录（声音、专辑、VIP）失败");
         return null;
     }
 }

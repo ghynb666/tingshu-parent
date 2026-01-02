@@ -4,6 +4,7 @@ import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.user.VipServiceConfig;
 import com.atguigu.tingshu.user.client.impl.UserDegradeFeignClient;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
+import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,5 +40,8 @@ public interface UserFeignClient {
 
     @GetMapping("/userInfo/findUserPaidTrackList/{albumId}")
     Result<List<Long>> findUserPaidTrackList(@PathVariable Long albumId);
+
+    @PostMapping("/userInfo/savePaidRecord")
+    Result savePaidRecord(@RequestBody UserPaidRecordVo userPaidRecordVo);
 
 }
