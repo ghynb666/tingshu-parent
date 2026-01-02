@@ -7,6 +7,7 @@ import com.atguigu.tingshu.account.service.UserAccountService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.model.account.UserAccount;
 import com.atguigu.tingshu.model.account.UserAccountDetail;
+import com.atguigu.tingshu.vo.account.AccountDeductVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
@@ -84,5 +85,15 @@ public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserA
             return userAccount.getAvailableAmount();
         }
         return new BigDecimal(0.00);
+    }
+
+    /**
+     * 检查余额及扣减余额
+     * @param accountDeductVo
+     */
+    @Override
+    public void checkAndDeduct(AccountDeductVo accountDeductVo) {
+        //用户可用金额必须大于等于要扣减的金额
+        int rows = userAccountMapper.checkAndDeduct(accountDeductVo);
     }
 }
