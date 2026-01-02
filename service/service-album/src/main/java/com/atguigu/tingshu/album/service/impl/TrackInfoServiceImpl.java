@@ -426,7 +426,7 @@ public class TrackInfoServiceImpl extends ServiceImpl<TrackInfoMapper, TrackInfo
 					.ge(TrackInfo::getOrderNum, orderNum)
 					.notIn(CollUtil.isNotEmpty(PaidTrackIds),TrackInfo::getId, PaidTrackIds)
 					.orderByAsc(TrackInfo::getOrderNum)
-					.last("limit" + trackCount)
+					.last("limit" + " " + trackCount)
 					.select(TrackInfo::getId,
 							TrackInfo::getTrackTitle,
 							TrackInfo::getCoverUrl,
