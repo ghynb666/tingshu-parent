@@ -18,6 +18,8 @@ import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.user.*;
 import com.atguigu.tingshu.user.mapper.*;
 import com.atguigu.tingshu.user.service.UserInfoService;
+import com.atguigu.tingshu.user.strategy.PaidRecordStrategy;
+import com.atguigu.tingshu.user.strategy.factory.StrategyFactory;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -66,6 +68,9 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
     @Autowired
     private AlbumFeignClient albumFeignClient;
+
+    @Autowired
+    private StrategyFactory strategyFactory;
 
     private static final int PAID = 1;
     private static final int UNPAID = 0;
@@ -239,7 +244,7 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
      */
     @Override
     public void savePaidRecord(UserPaidRecordVo userPaidRecordVo) {
-        String itemType = userPaidRecordVo.getItemType();
+        /*String itemType = userPaidRecordVo.getItemType();
 
 
         if (itemType.equals(SystemConstant.ORDER_ITEM_TYPE_VIP)){
@@ -329,6 +334,12 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
                 userPaidAlbum.setOrderNo(userPaidRecordVo.getOrderNo());
                 userPaidAlbumMapper.insert(userPaidAlbum);
             }
-        }
+        }*/
+
+        //------------------------改造为策略模式--------------------------
+        PaidRecordStrategy strategy = strategyFactory.getStrategy(userPaidRecordVo.getItemType());
+
+        strategy.handlerPaidRecord(userPaidRecordVo);
+
     }
 }
