@@ -61,11 +61,11 @@ public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserA
      * @param orderNo
      */
     @Override
-    public void saveUserAccountDetail(Long userId, String title, String accountTradeTypeDeposit, BigDecimal amount, String orderNo) {
+    public void saveUserAccountDetail(Long userId, String title, String tradeType, BigDecimal amount, String orderNo) {
         UserAccountDetail userAccountDetail = new UserAccountDetail();
         userAccountDetail.setUserId(userId);
         userAccountDetail.setTitle(title);
-        userAccountDetail.setTradeType(accountTradeTypeDeposit);
+        userAccountDetail.setTradeType(tradeType);
         userAccountDetail.setAmount(amount);
         userAccountDetail.setOrderNo(orderNo);
         userAccountDetailMapper.insert(userAccountDetail);
@@ -95,5 +95,11 @@ public class UserAccountServiceImpl extends ServiceImpl<UserAccountMapper, UserA
     public void checkAndDeduct(AccountDeductVo accountDeductVo) {
         //用户可用金额必须大于等于要扣减的金额
         int rows = userAccountMapper.checkAndDeduct(accountDeductVo);
+        if (rows == 0){
+            throw new RuntimeException("可用余额不足,仅剩余" + accountDeductVo.getAmount());
+        }
+        //保存交易流水记录
+        this.saveUserAccountDetail(accountDeductVo.getUserId(),accountDeductVo.getContent(),SystemConstant.ACCOUNT_TRADE_TYPE_MINUS,
+                accountDeductVo.getAmount(),accountDeductVo.getOrderNo());
     }
 }
