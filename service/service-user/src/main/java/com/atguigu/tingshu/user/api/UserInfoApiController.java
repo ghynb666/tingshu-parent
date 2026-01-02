@@ -6,6 +6,7 @@ import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.user.service.UserInfoService;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
+import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,13 @@ public class UserInfoApiController {
 		Long userId = AuthContextHolder.getUserId();
 	    List<Long> trackIds	= userInfoService.findUserPaidTrackList(albumId,userId);
 		return Result.ok(trackIds);
+	}
+
+	@PostMapping("/userInfo/savePaidRecord")
+	@Operation(summary = "新增用户购买记录（声音、专辑、VIP）")
+	public Result savePaidRecord(@RequestBody UserPaidRecordVo userPaidRecordVo) {
+		userInfoService.savePaidRecord(userPaidRecordVo);
+		return Result.ok();
 	}
 }
 

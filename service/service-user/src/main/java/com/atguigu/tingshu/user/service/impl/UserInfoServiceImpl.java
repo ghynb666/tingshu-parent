@@ -5,20 +5,19 @@ import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.common.annotation.GuiguCache;
 import com.atguigu.tingshu.common.constant.RedisConstant;
+import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.rabbit.constant.MqConst;
 import com.atguigu.tingshu.common.rabbit.service.RabbitService;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
-import com.atguigu.tingshu.model.user.UserInfo;
-import com.atguigu.tingshu.model.user.UserPaidAlbum;
-import com.atguigu.tingshu.model.user.UserPaidTrack;
-import com.atguigu.tingshu.user.mapper.UserInfoMapper;
-import com.atguigu.tingshu.user.mapper.UserPaidAlbumMapper;
-import com.atguigu.tingshu.user.mapper.UserPaidTrackMapper;
+import com.atguigu.tingshu.model.user.*;
+import com.atguigu.tingshu.user.mapper.*;
 import com.atguigu.tingshu.user.service.UserInfoService;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
+import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
@@ -29,10 +28,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -59,6 +55,12 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
     @Autowired
     private UserPaidTrackMapper userPaidTrackMapper;
+
+    @Autowired
+    private UserVipServiceMapper userVipServiceMapper;
+
+    @Autowired
+    private VipServiceConfigMapper vipServiceConfigMapper;
 
     private static final int PAID = 1;
     private static final int UNPAID = 0;
@@ -224,5 +226,75 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
             return trackIds;
         }
         return null;
+    }
+
+    /**
+     * 新增用户购买记录
+     * @param userPaidRecordVo
+     */
+    @Override
+    public void savePaidRecord(UserPaidRecordVo userPaidRecordVo) {
+        String itemType = userPaidRecordVo.getItemType();
+
+
+        if (itemType.equals(SystemConstant.ORDER_ITEM_TYPE_VIP)){
+            //1. 现根据订单编号来查询当前订单是否已经处理过
+            Long count = userVipServiceMapper.selectCount(new LambdaQueryWrapper<UserVipService>()
+                    .eq(UserVipService::getUserId, userPaidRecordVo.getUserId()));
+            if (count > 0) {
+                return;
+            }
+
+            //2. 保存本地购买记录
+            UserVipService userVipService = new UserVipService();
+            //2.1 校验当前用户是否是会员
+            UserInfoVo userInfoVo = getUserInfo(userPaidRecordVo.getUserId());
+            Boolean isVip = false;
+            if (userInfoVo.getIsVip().intValue() == 1 && userInfoVo.getVipExpireTime().after(new Date())){
+                isVip = true;
+            }
+            //获取当前要购买的会员套餐
+            VipServiceConfig vipServiceConfig = vipServiceConfigMapper.selectById(userPaidRecordVo.getItemIdList().get(0));
+            Integer serviceMonth = vipServiceConfig.getServiceMonth(); //会员服务时长（月）
+
+            Date startTime = new Date();
+            //计算VIP会员的过期时间
+            if (!isVip){
+                //当前用户不是会员
+                userVipService.setStartTime(startTime);
+                userVipService.setExpireTime(DateUtil.offsetMonth(startTime, serviceMonth));
+            }else {
+                //是会员，续期会员
+                startTime = DateUtil.offsetDay(userInfoVo.getVipExpireTime(), 1);
+                userVipService.setStartTime(startTime);
+                userVipService.setExpireTime(DateUtil.offsetDay(startTime, serviceMonth));
+            }
+
+            userVipService.setOrderNo(userPaidRecordVo.getOrderNo());
+            userVipService.setUserId(userPaidRecordVo.getUserId());
+
+            //向user_vip_service新增一条数据
+            userVipServiceMapper.insert(userVipService);
+
+            //更新用户关于会员的相关信息
+            UserInfo userInfo = new UserInfo();
+            userInfo.setId(userPaidRecordVo.getUserId());
+            userInfo.setIsVip(1);
+            userInfo.setVipExpireTime(userVipService.getExpireTime());
+            userInfoMapper.updateById(userInfo);
+
+        } else if (itemType.equals(SystemConstant.ORDER_ITEM_TYPE_TRACK)) {
+            //通过订单号来进行幂等性校验
+
+            //获取要购买的声音列表
+
+            //获取当前要购买的声音隶属于哪个专辑
+
+            //批量插入user_paid_track表
+
+
+        } else if (itemType.equals(SystemConstant.ORDER_ITEM_TYPE_ALBUM)) {
+            
+        }
     }
 }
