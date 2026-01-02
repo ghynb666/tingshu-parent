@@ -313,7 +313,22 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
             });
 
         } else if (itemType.equals(SystemConstant.ORDER_ITEM_TYPE_ALBUM)) {
-            
+            //根据订单号进行幂等性校验
+            Long count = userPaidAlbumMapper.selectCount(new LambdaQueryWrapper<UserPaidAlbum>()
+                    .eq(UserPaidAlbum::getUserId, userPaidRecordVo.getUserId()));
+            if (count > 0) {
+                return;
+            }
+
+            //插入专辑购买记录
+            if (CollUtil.isNotEmpty(userPaidRecordVo.getItemIdList())){
+                Long albumId = userPaidRecordVo.getItemIdList().get(0);
+                UserPaidAlbum userPaidAlbum = new UserPaidAlbum();
+                userPaidAlbum.setUserId(userPaidRecordVo.getUserId());
+                userPaidAlbum.setAlbumId(albumId);
+                userPaidAlbum.setOrderNo(userPaidRecordVo.getOrderNo());
+                userPaidAlbumMapper.insert(userPaidAlbum);
+            }
         }
     }
 }
