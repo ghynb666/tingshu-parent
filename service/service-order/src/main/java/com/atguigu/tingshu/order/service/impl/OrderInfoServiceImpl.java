@@ -24,16 +24,15 @@ import com.atguigu.tingshu.vo.order.OrderInfoVo;
 import com.atguigu.tingshu.vo.order.TradeVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import io.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -220,4 +219,78 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         orderInfoVo.setSign(sign);
         return orderInfoVo;
     }
+
+    /**
+     * 提交订单
+     * @param userId
+     * @param orderInfoVo
+     * @return
+     */
+    @Override
+    @GlobalTransactional(rollbackFor = Exception.class)
+    public Map<String, String> submitOrder(Long userId, OrderInfoVo orderInfoVo) {
+        //1. 校验
+        // 1.1 校验订单，防止用户重复提交
+        this.checkTradeNo(orderInfoVo, userId);
+
+        //1.2  签名校验，防止数据被篡改
+        this.checkSign(orderInfoVo);
+
+        //2. 保存订单
+
+        //3. 支付处理
+
+        //4. 返回订单编号
+
+
+        return Map.of();
+    }
+
+    /**
+     * 校验订单号：防止重复提交
+     * @param orderInfoVo
+     * @param userId
+     */
+    @Override
+    public void checkTradeNo(OrderInfoVo orderInfoVo, Long userId) {
+        //1. 构建redis key
+        String redisKey = RedisConstant.ORDER_TRADE_NO_PREFIX + userId;
+
+        //2. 创建lua脚本
+        String luaScript = "if redis.call('get',KEYS[1]) == ARGV[1] then " +
+                "    return redis.call('del',KEYS[1]) " +
+                "else " +
+                "    return 0 " +
+                "end";
+
+        //3. 封装脚本对象
+        DefaultRedisScript<Boolean> booleanDefaultRedisScript = new DefaultRedisScript<>(
+                luaScript,
+                Boolean.class
+        );
+
+        //4. 执行lua脚本
+        Boolean execute = (Boolean) redisTemplate.execute(
+                booleanDefaultRedisScript,
+                Arrays.asList(redisKey),
+                orderInfoVo.getTradeNo());
+
+        //5. 校验结果
+        if (!execute){
+            throw new GuiguException(500,"流水号校验失败请重试");
+        }
+
+
+    }
+
+    /**
+     * 校验签名：防止数据被篡改
+     * @param orderInfoVo
+     */
+    @Override
+    public void checkSign(OrderInfoVo orderInfoVo) {
+
+    }
+
+
 }

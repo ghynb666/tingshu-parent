@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 @Tag(name = "订单管理")
 @RestController
 @RequestMapping("api/order")
@@ -32,6 +34,15 @@ public class OrderInfoApiController {
 	    OrderInfoVo orderInfoVo	= orderInfoService.trade(tradeVo,userId);
 		return Result.ok(orderInfoVo);
 	}
+
+	@PostMapping("/orderInfo/submitOrder")
+	@Operation(summary = "提交订单")
+	public Result<Map<String,String>> submitOrder(@RequestBody OrderInfoVo orderInfoVo) {
+		Long userId = AuthContextHolder.getUserId();
+		Map<String,String> map = orderInfoService.submitOrder(userId,orderInfoVo);
+		return Result.ok(map);
+	}
+
 
 }
 
