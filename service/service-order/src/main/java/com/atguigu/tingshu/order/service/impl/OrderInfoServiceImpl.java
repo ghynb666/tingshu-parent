@@ -1,6 +1,7 @@
 package com.atguigu.tingshu.order.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.album.AlbumFeignClient;
@@ -10,10 +11,13 @@ import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.execption.GuiguException;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.TrackInfo;
+import com.atguigu.tingshu.model.order.OrderDerate;
 import com.atguigu.tingshu.model.order.OrderDetail;
 import com.atguigu.tingshu.model.order.OrderInfo;
 import com.atguigu.tingshu.model.user.VipServiceConfig;
 import com.atguigu.tingshu.order.helper.SignHelper;
+import com.atguigu.tingshu.order.mapper.OrderDerateMapper;
+import com.atguigu.tingshu.order.mapper.OrderDetailMapper;
 import com.atguigu.tingshu.order.mapper.OrderInfoMapper;
 import com.atguigu.tingshu.order.service.OrderInfoService;
 import com.atguigu.tingshu.user.client.UserFeignClient;
@@ -55,6 +59,12 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
     @Autowired
     private AlbumFeignClient albumFeignClient;
+
+    @Autowired
+    private OrderDetailMapper orderDetailMapper;
+
+    @Autowired
+    private OrderDerateMapper orderDerateMapper;
 
     /**
      * 订单确认(数据汇总)
@@ -237,6 +247,7 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         this.checkSign(orderInfoVo);
 
         //2. 保存订单
+        OrderInfo orderInfo = this.saveOrderInfo(orderInfoVo,userId);
 
         //3. 支付处理
 
@@ -297,6 +308,68 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
         //校验签名
         SignHelper.checkSign(orderInfoVoMap);
+    }
+
+    /**
+     * 保存订单
+     * @param orderInfoVo
+     * @param userId
+     */
+    @Override
+    public OrderInfo saveOrderInfo(OrderInfoVo orderInfoVo, Long userId) {
+        //1. 保存订单主表
+        OrderInfo orderInfo = BeanUtil.copyProperties(orderInfoVo, OrderInfo.class);
+
+        //1.1 订单状态未支付
+        orderInfo.setOrderStatus(SystemConstant.ORDER_STATUS_UNPAID);
+
+        //1.2 下单用户
+        orderInfo.setUserId(userId);
+
+        //1.3 设置订单标题
+        List<OrderDetailVo> orderDetailVoList = orderInfoVo.getOrderDetailVoList();
+        if (CollUtil.isNotEmpty(orderDetailVoList)){
+            orderInfo.setOrderTitle(orderDetailVoList.get(0).getItemName());
+        }
+
+        //1.4 生成唯一订单id
+        String orderNo = this.generateOrderNo();
+        orderInfo.setOrderNo(orderNo);
+
+        //1.5 保存
+        orderInfoMapper.insert(orderInfo);
+        Long orderId = orderInfo.getId();
+
+        //2. 保存订单明细
+        if (CollUtil.isNotEmpty(orderDetailVoList)){
+            orderDetailVoList.stream().forEach(orderDetailVo -> {
+                OrderDetail orderDetail = BeanUtil.copyProperties(orderDetailVo, OrderDetail.class);
+                orderDetail.setOrderId(orderId);
+                //2.1 插入订单明细表
+                orderDetailMapper.insert(orderDetail);
+            });
+        }
+
+        //3. 保存订单优惠明细
+        List<OrderDerateVo> orderDerateVoList = orderInfoVo.getOrderDerateVoList();
+        if (CollUtil.isNotEmpty(orderDerateVoList)){
+            orderDerateVoList.stream().forEach(orderDerateVo -> {
+                OrderDerate orderDerate = BeanUtil.copyProperties(orderDerateVo, OrderDerate.class);
+                orderDerate.setOrderId(orderId);
+                //3.1 插入订单优惠明细表
+                orderDerateMapper.insert(orderDerate);
+            });
+        }
+
+        return orderInfo;
+    }
+
+    /**
+     * TODO 生成唯一订单编号
+     * @return
+     */
+    private String generateOrderNo() {
+        return null;
     }
 
 

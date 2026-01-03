@@ -37,4 +37,11 @@ public interface OrderInfoService extends IService<OrderInfo> {
      * @param orderInfoVo
      */
     void checkSign(OrderInfoVo orderInfoVo);
+
+    /**
+     * 保存订单
+     * @param orderInfoVo
+     * @param userId
+     */
+    OrderInfo saveOrderInfo(OrderInfoVo orderInfoVo, Long userId);
 }
