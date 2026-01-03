@@ -408,24 +408,31 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         Long orderId = orderInfo.getId();
 
         //2. 保存订单明细
+        List<OrderDetail> orderDetailList = new ArrayList<>();
         if (CollUtil.isNotEmpty(orderDetailVoList)){
             orderDetailVoList.stream().forEach(orderDetailVo -> {
                 OrderDetail orderDetail = BeanUtil.copyProperties(orderDetailVo, OrderDetail.class);
                 orderDetail.setOrderId(orderId);
+                orderDetailList.add(orderDetail);
                 //2.1 插入订单明细表
                 orderDetailMapper.insert(orderDetail);
             });
+            orderInfo.setOrderDetailList(orderDetailList);
         }
 
         //3. 保存订单优惠明细
         List<OrderDerateVo> orderDerateVoList = orderInfoVo.getOrderDerateVoList();
+        List<OrderDerate> orderDerateList = new ArrayList<>();
         if (CollUtil.isNotEmpty(orderDerateVoList)){
+
             orderDerateVoList.stream().forEach(orderDerateVo -> {
                 OrderDerate orderDerate = BeanUtil.copyProperties(orderDerateVo, OrderDerate.class);
                 orderDerate.setOrderId(orderId);
+                orderDerateList.add(orderDerate);
                 //3.1 插入订单优惠明细表
                 orderDerateMapper.insert(orderDerate);
             });
+            orderInfo.setOrderDerateList(orderDerateList);
         }
 
         return orderInfo;

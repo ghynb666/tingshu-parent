@@ -37,6 +37,7 @@ public class OrderInfoApiController {
 
 	@PostMapping("/orderInfo/submitOrder")
 	@Operation(summary = "提交订单")
+	@GuiguLogin
 	public Result<Map<String,String>> submitOrder(@RequestBody OrderInfoVo orderInfoVo) {
 		Long userId = AuthContextHolder.getUserId();
 		Map<String,String> map = orderInfoService.submitOrder(userId,orderInfoVo);

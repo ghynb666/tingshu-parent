@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
  *
  * @author atguigu
  */
-@FeignClient(value = "service-account", fallback = AccountDegradeFeignClient.class)
+@FeignClient(value = "service-account",path = "api/account", fallback = AccountDegradeFeignClient.class)
 public interface AccountFeignClient {
 
     @PostMapping("/userAccount/checkAndDeduct")
