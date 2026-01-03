@@ -289,7 +289,14 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
      */
     @Override
     public void checkSign(OrderInfoVo orderInfoVo) {
+        //转成map对象
+        Map<String, Object> orderInfoVoMap = BeanUtil.beanToMap(orderInfoVo);
 
+        //移除payWay；在订单确认页生成签名时，payWay为空
+        orderInfoVoMap.remove("payWay");
+
+        //校验签名
+        SignHelper.checkSign(orderInfoVoMap);
     }
 
 
