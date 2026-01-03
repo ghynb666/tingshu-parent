@@ -26,6 +26,10 @@ public class RedisConstant {
     public static final String ORDER_TRADE_NO_PREFIX = "user:trade:";
     //订单流水号有效期
     public static final int ORDER_TRADE_EXPIRE = 5;
+    //微信支付防重延迟关单前缀
+    public static final String ORDER_CANCEL_PREFIX = "order:cancel:";
+    //防重延迟关单有效期
+    public static final int ORDER_CANCEL_EXPIRE = 1;
 
 
     //单位：秒

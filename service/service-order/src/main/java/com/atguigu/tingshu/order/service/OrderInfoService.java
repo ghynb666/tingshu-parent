@@ -60,4 +60,10 @@ public interface OrderInfoService extends IService<OrderInfo> {
      * @return
      */
     Page<OrderInfo> findUserPage(Page<OrderInfo> pageInfo, Long userId);
+
+    /**
+     * 取消订单
+     * @param orderId
+     */
+    void cancelOrder(String orderId);
 }

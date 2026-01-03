@@ -11,6 +11,8 @@ import com.atguigu.tingshu.common.config.redis.RedisConfig;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.execption.GuiguException;
+import com.atguigu.tingshu.common.rabbit.constant.MqConst;
+import com.atguigu.tingshu.common.rabbit.service.RabbitService;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.TrackInfo;
@@ -39,9 +41,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -51,6 +56,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @SuppressWarnings({"all"})
+@RefreshScope
 public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo> implements OrderInfoService {
 
     @Autowired
@@ -76,6 +82,14 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
     @Autowired
     private AccountFeignClient  accountFeignClient;
+
+    @Autowired
+    private RabbitService   rabbitService;
+
+    //获取Nacos中配置的订单超时时间
+    //注意：热部署更新配置需要在类上使用@RefreshScope注解
+    @Value("${order.cancel}")
+    private int ttl;
     
 
     /**
@@ -265,6 +279,12 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         //3.1 判断当前的支付方式
         if (SystemConstant.ORDER_PAY_WAY_WEIXIN.equals(orderInfo.getPayWay())){
             //TODO 微信支付
+            rabbitService.sendDealyMessage(
+                    MqConst.EXCHANGE_CANCEL_ORDER,
+                    MqConst.ROUTING_CANCEL_ORDER,
+                    orderInfo.getId(),
+                    ttl
+                    );
         } else if (SystemConstant.ORDER_PAY_WAY_ALIPAY.equals(orderInfo.getPayWay())) {
             //TODO 支付宝支付
         }else if (SystemConstant.ORDER_PAY_ACCOUNT.equals(orderInfo.getPayWay())) {
@@ -478,6 +498,37 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
     public Page<OrderInfo> findUserPage(Page<OrderInfo> pageInfo, Long userId) {
         pageInfo = orderInfoMapper.findUserPage(pageInfo,userId);
         return pageInfo;
+    }
+
+    /**
+     * 取消订单
+     * @param orderId
+     */
+    @Override
+    @Transactional
+    public void cancelOrder(String orderId) {
+        OrderInfo orderInfo = orderInfoMapper.selectById(orderId);
+
+        //幂等性处理，防止重复处理
+        String lockKey = RedisConstant.ORDER_CANCEL_PREFIX + orderId;
+        Boolean ifAbsent = redisTemplate.opsForValue().setIfAbsent(lockKey, "", RedisConstant.ORDER_CANCEL_EXPIRE, TimeUnit.MINUTES);
+
+        if (ifAbsent){
+            try {
+                //只有未支付的订单才可以取消订单
+                if (SystemConstant.ORDER_STATUS_UNPAID.equals(orderInfo.getOrderStatus())){
+                    orderInfo.setOrderStatus(SystemConstant.ORDER_STATUS_CANCEL);
+
+                    orderInfoMapper.updateById(orderInfo);
+                    log.info("取消订单成功,{}",orderId);
+                }else {
+                    log.info("当前订单已支付,{}",orderId);
+                }
+            } finally {
+                redisTemplate.delete(lockKey);
+            }
+        }
+
     }
 
     /**
