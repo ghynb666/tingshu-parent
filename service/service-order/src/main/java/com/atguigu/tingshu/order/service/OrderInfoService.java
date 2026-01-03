@@ -44,4 +44,11 @@ public interface OrderInfoService extends IService<OrderInfo> {
      * @param userId
      */
     OrderInfo saveOrderInfo(OrderInfoVo orderInfoVo, Long userId);
+
+    /**
+     * 根据订单号获取订单相关信息
+     * @param orderNo
+     * @return
+     */
+    OrderInfo getOrderInfo(String orderNo);
 }

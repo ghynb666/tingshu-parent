@@ -3,16 +3,14 @@ package com.atguigu.tingshu.order.api;
 import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
+import com.atguigu.tingshu.model.order.OrderInfo;
 import com.atguigu.tingshu.order.service.OrderInfoService;
 import com.atguigu.tingshu.vo.order.OrderInfoVo;
 import com.atguigu.tingshu.vo.order.TradeVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
@@ -42,6 +40,13 @@ public class OrderInfoApiController {
 		Long userId = AuthContextHolder.getUserId();
 		Map<String,String> map = orderInfoService.submitOrder(userId,orderInfoVo);
 		return Result.ok(map);
+	}
+
+	@GetMapping("/orderInfo/getOrderInfo/{orderNo}")
+	@Operation(summary = "根据订单号获取订单相关信息")
+	public Result<OrderInfo> getOrderInfo(@PathVariable("orderNo") String orderNo) {
+		OrderInfo orderInfo = orderInfoService.getOrderInfo(orderNo);
+		return Result.ok(orderInfo);
 	}
 
 

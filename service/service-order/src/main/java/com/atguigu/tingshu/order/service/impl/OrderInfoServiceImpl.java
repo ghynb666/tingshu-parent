@@ -32,6 +32,8 @@ import com.atguigu.tingshu.vo.order.OrderInfoVo;
 import com.atguigu.tingshu.vo.order.TradeVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
@@ -435,6 +437,33 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
             orderInfo.setOrderDerateList(orderDerateList);
         }
 
+        return orderInfo;
+    }
+
+    /**
+     * 根据订单号获取订单相关信息
+     * @param orderNo
+     * @return
+     */
+    @Override
+    public OrderInfo getOrderInfo(String orderNo) {
+        OrderInfo orderInfo = orderInfoMapper.selectOne(new LambdaQueryWrapper<OrderInfo>()
+                .eq(OrderInfo::getOrderNo,orderNo));
+
+        if (orderInfo != null){
+            //查询订单明细
+            List<OrderDetail> orderDetailList = orderDetailMapper.selectList(new LambdaQueryWrapper<OrderDetail>()
+                    .eq(OrderDetail::getOrderId, orderInfo.getId()));
+            if (CollUtil.isNotEmpty(orderDetailList)){
+                orderInfo.setOrderDetailList(orderDetailList);
+            }
+            //查询订单优惠明细
+            List<OrderDerate> orderDerateList = orderDerateMapper.selectList(new LambdaQueryWrapper<OrderDerate>()
+                    .eq(OrderDerate::getOrderId, orderInfo.getId()));
+            if (CollUtil.isNotEmpty(orderDerateList)){
+                orderInfo.setOrderDerateList(orderDerateList);
+            }
+        }
         return orderInfo;
     }
 
