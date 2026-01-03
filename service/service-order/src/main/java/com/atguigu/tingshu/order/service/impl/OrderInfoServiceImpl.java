@@ -5,11 +5,13 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.IdUtil;
+import com.atguigu.tingshu.account.AccountFeignClient;
 import com.atguigu.tingshu.album.AlbumFeignClient;
 import com.atguigu.tingshu.common.config.redis.RedisConfig;
 import com.atguigu.tingshu.common.constant.RedisConstant;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.execption.GuiguException;
+import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.model.album.AlbumInfo;
 import com.atguigu.tingshu.model.album.TrackInfo;
 import com.atguigu.tingshu.model.order.OrderDerate;
@@ -22,12 +24,14 @@ import com.atguigu.tingshu.order.mapper.OrderDetailMapper;
 import com.atguigu.tingshu.order.mapper.OrderInfoMapper;
 import com.atguigu.tingshu.order.service.OrderInfoService;
 import com.atguigu.tingshu.user.client.UserFeignClient;
+import com.atguigu.tingshu.vo.account.AccountDeductVo;
 import com.atguigu.tingshu.vo.album.TrackStatVo;
 import com.atguigu.tingshu.vo.order.OrderDerateVo;
 import com.atguigu.tingshu.vo.order.OrderDetailVo;
 import com.atguigu.tingshu.vo.order.OrderInfoVo;
 import com.atguigu.tingshu.vo.order.TradeVo;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
+import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.extern.slf4j.Slf4j;
@@ -66,6 +70,10 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
 
     @Autowired
     private OrderDerateMapper orderDerateMapper;
+
+    @Autowired
+    private AccountFeignClient  accountFeignClient;
+    
 
     /**
      * 订单确认(数据汇总)
@@ -251,11 +259,69 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         OrderInfo orderInfo = this.saveOrderInfo(orderInfoVo,userId);
 
         //3. 支付处理
+        //3.1 判断当前的支付方式
+        if (SystemConstant.ORDER_PAY_WAY_WEIXIN.equals(orderInfo.getPayWay())){
+            //TODO 微信支付
+        } else if (SystemConstant.ORDER_PAY_WAY_ALIPAY.equals(orderInfo.getPayWay())) {
+            //TODO 支付宝支付
+        }else if (SystemConstant.ORDER_PAY_ACCOUNT.equals(orderInfo.getPayWay())) {
+            //账户余额支付
+            this.handleAccountPayment(orderInfo,orderInfoVo);
+        }
 
         //4. 返回订单编号
+        Map<String,String> map = new HashMap<>();
+        map.put("orderNo", orderInfo.getOrderNo());
+
+        return map;
+    }
+
+    /**
+     * 订单账户余额支付
+     * @param orderInfo
+     * @param orderInfoVo
+     */
+    private void handleAccountPayment(OrderInfo orderInfo, OrderInfoVo orderInfoVo) {
+        //1. 处理扣减余额
+        //1.1 构建扣减余额对象
+        AccountDeductVo accountDeductVo = new AccountDeductVo();
+        accountDeductVo.setOrderNo(orderInfo.getOrderNo());
+        accountDeductVo.setUserId(orderInfo.getUserId());
+        accountDeductVo.setAmount(orderInfo.getOrderAmount());
+        accountDeductVo.setContent(orderInfo.getOrderTitle());
+        Result result = accountFeignClient.checkAndDeduct(accountDeductVo);
+
+        //1.2 校验结果返回状态
+        if (!(result.getCode().equals(200))){
+            throw new GuiguException(500,"当前用户账户余额不足");
+        }
+
+        //2. 更新订单支付成功后的状态
+        orderInfo.setOrderStatus(SystemConstant.ORDER_STATUS_PAID);
+        orderInfoMapper.updateById(orderInfo);
+
+        //3. 商品发货
+        //3.1 构建虚拟商品 vo对象
+        UserPaidRecordVo userPaidRecordVo = new UserPaidRecordVo();
+        userPaidRecordVo.setOrderNo(orderInfo.getOrderNo());
+        userPaidRecordVo.setUserId(orderInfo.getUserId());
+        userPaidRecordVo.setItemType(orderInfo.getItemType());
+
+        //3.2 虚拟商品列表
+        List<Long> itemIds = orderInfo.getOrderDetailList()
+                .stream()
+                .map(OrderDetail::getItemId)
+                .collect(Collectors.toList());
+        userPaidRecordVo.setItemIdList(itemIds);
+
+        result = userFeignClient.savePaidRecord(userPaidRecordVo);
+
+        //3.3 校验虚拟商品发货是否成功
+        if (!result.getCode().equals(200)){
+            throw new GuiguException(500,"虚拟货品发货失败");
+        }
 
 
-        return Map.of();
     }
 
     /**
