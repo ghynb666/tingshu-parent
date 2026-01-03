@@ -5,6 +5,22 @@
 <mapper namespace="com.atguigu.tingshu.order.mapper.OrderInfoMapper">
 
 
-
+    <select id="findUserPage" resultType="com.atguigu.tingshu.model.order.OrderInfo">
+        SELECT
+            oi.id,
+            oi.user_id,
+            oi.order_no,
+            oi.order_status,
+            oi.original_amount,
+            oi.derate_amount,
+            oi.order_amount,
+            oi.pay_way
+        FROM
+            order_info oi
+        WHERE
+            user_id = #{userId}
+          AND is_deleted = 0
+        ORDER BY oi.id DESC
+    </select>
 </mapper>
 

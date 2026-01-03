@@ -7,6 +7,7 @@ import com.atguigu.tingshu.model.order.OrderInfo;
 import com.atguigu.tingshu.order.service.OrderInfoService;
 import com.atguigu.tingshu.vo.order.OrderInfoVo;
 import com.atguigu.tingshu.vo.order.TradeVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,9 +45,21 @@ public class OrderInfoApiController {
 
 	@GetMapping("/orderInfo/getOrderInfo/{orderNo}")
 	@Operation(summary = "根据订单号获取订单相关信息")
+	@GuiguLogin
 	public Result<OrderInfo> getOrderInfo(@PathVariable("orderNo") String orderNo) {
 		OrderInfo orderInfo = orderInfoService.getOrderInfo(orderNo);
 		return Result.ok(orderInfo);
+	}
+
+	@GuiguLogin
+	@GetMapping("/orderInfo/findUserPage/{page}/{limit}")
+	@Operation(summary = "查询当前用户订单列表（包含订单商品明细）")
+	public Result<Page<OrderInfo>> findUserPage(@PathVariable("page") Integer page,
+												@PathVariable("limit") Integer limit) {
+		Long userId = AuthContextHolder.getUserId();
+		Page<OrderInfo> pageInfo = new Page<>(page,limit);
+		pageInfo = orderInfoService.findUserPage(pageInfo,userId);
+		return Result.ok(pageInfo);
 	}
 
 
