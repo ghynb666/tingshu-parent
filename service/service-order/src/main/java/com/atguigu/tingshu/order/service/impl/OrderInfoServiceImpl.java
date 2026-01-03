@@ -2,6 +2,7 @@ package com.atguigu.tingshu.order.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.album.AlbumFeignClient;
@@ -365,11 +366,19 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
     }
 
     /**
-     * TODO 生成唯一订单编号
+     *  生成唯一订单编号
      * @return
      */
     private String generateOrderNo() {
-        return null;
+        //1. 时间戳
+        String dateStr = DateUtil.today().replaceAll("-", "");
+
+        //2. 雪花算法
+        String snowStr = IdUtil.getSnowflake(1, 1).nextIdStr();
+
+        //3. 拼接
+        String orderNo = dateStr + snowStr;
+        return orderNo;
     }
 
 
