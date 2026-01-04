@@ -92,4 +92,9 @@ public class WxPayServiceImpl implements WxPayService {
             throw new RuntimeException(e);
         }
     }
+//TODO
+    @Override
+    public boolean queryPayStatus(String orderNo) {
+        return false;
+    }
 }

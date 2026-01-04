@@ -10,4 +10,6 @@ public interface WxPayService {
      * @return
      */
     Map<String, String> createJsapi(String paymentType, String orderNo);
+
+    boolean queryPayStatus(String orderNo);
 }
