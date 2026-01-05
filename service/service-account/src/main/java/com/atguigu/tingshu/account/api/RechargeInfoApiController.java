@@ -60,6 +60,23 @@ public class RechargeInfoApiController {
 		rechargeInfoService.getUserAccountDetailPage(userId,pageInfo, SystemConstant.ACCOUNT_TRADE_TYPE_DEPOSIT);
 		return Result.ok(pageInfo);
 	}
+
+	/**
+	 * 查询用户消费记录
+	 *
+	 * @param page
+	 * @param limit
+	 * @return
+	 */
+	@GuiguLogin
+	@Operation(summary = "查询用户消费记录")
+	@GetMapping("/userAccount/findUserConsumePage/{page}/{limit}")
+	public Result<Page<UserAccountDetail>> getUserConsumePage(@PathVariable int page, @PathVariable int limit) {
+		Long userId = AuthContextHolder.getUserId();
+		Page<UserAccountDetail> pageInfo = new Page<>(page, limit);
+		rechargeInfoService.getUserAccountDetailPage(userId, pageInfo,SystemConstant.ACCOUNT_TRADE_TYPE_MINUS);
+		return Result.ok(pageInfo);
+	}
  
 }
 
