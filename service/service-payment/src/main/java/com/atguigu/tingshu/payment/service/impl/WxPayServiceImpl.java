@@ -7,10 +7,9 @@ import com.atguigu.tingshu.payment.service.PaymentInfoService;
 import com.atguigu.tingshu.payment.service.WxPayService;
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
 import com.wechat.pay.java.service.payments.jsapi.JsapiServiceExtension;
-import com.wechat.pay.java.service.payments.jsapi.model.Amount;
-import com.wechat.pay.java.service.payments.jsapi.model.Payer;
-import com.wechat.pay.java.service.payments.jsapi.model.PrepayRequest;
-import com.wechat.pay.java.service.payments.jsapi.model.PrepayWithRequestPaymentResponse;
+import com.wechat.pay.java.service.payments.jsapi.model.*;
+import com.wechat.pay.java.service.payments.model.Transaction;
+import com.wechat.pay.java.service.payments.model.TransactionAmount;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -92,9 +91,40 @@ public class WxPayServiceImpl implements WxPayService {
             throw new RuntimeException(e);
         }
     }
-//TODO
+
+    /**
+     * 微信支付状态查询
+     * @param orderNo
+     * @return
+     */
     @Override
     public boolean queryPayStatus(String orderNo) {
+        //1. 创建微信支付JSAPI业务对象
+        JsapiServiceExtension service = new JsapiServiceExtension.Builder().config(rsaAutoCertificateConfig).build();
+
+        //2. 构建查询请求
+        QueryOrderByOutTradeNoRequest request = new QueryOrderByOutTradeNoRequest();
+        request.setMchid(wxPayV3Config.getMerchantId());
+        request.setOutTradeNo(orderNo);
+
+        try {
+            //3. 调用查询接口
+            Transaction transaction = service.queryOrderByOutTradeNo(request);
+
+            if (transaction != null){
+                //4. 判断交易状态
+                if (transaction.getTradeState() == Transaction.TradeStateEnum.SUCCESS){
+                    //5. 校验交易金额
+                    Integer payerTotal = transaction.getAmount().getPayerTotal();
+                    if (1 == payerTotal.intValue()){
+                        return true;
+                    }
+
+                }
+            }
+        } catch (Exception e) {
+            log.error("查询微信支付状态失败,{}",e.getMessage());
+        }
         return false;
     }
 }
