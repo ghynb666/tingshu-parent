@@ -12,6 +12,7 @@ import com.atguigu.tingshu.payment.mapper.PaymentInfoMapper;
 import com.atguigu.tingshu.payment.service.PaymentInfoService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.wechat.pay.java.service.payments.model.Transaction;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -66,5 +67,14 @@ public class PaymentInfoServiceImpl extends ServiceImpl<PaymentInfoMapper, Payme
             this.save(paymentInfo);
         }
         return paymentInfo;
+    }
+
+    /**
+     * TODO 用户付款成功后，更新本地交易记录及关联的订单或充值相关业务处理
+     * @param transaction
+     */
+    @Override
+    public void handlerPaymentInfo(Transaction transaction) {
+
     }
 }

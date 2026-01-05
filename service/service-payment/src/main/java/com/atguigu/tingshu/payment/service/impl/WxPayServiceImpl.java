@@ -1,15 +1,18 @@
 package com.atguigu.tingshu.payment.service.impl;
 
+import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.model.payment.PaymentInfo;
 import com.atguigu.tingshu.payment.config.WxPayV3Config;
 import com.atguigu.tingshu.payment.service.PaymentInfoService;
 import com.atguigu.tingshu.payment.service.WxPayService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
 import com.wechat.pay.java.service.payments.jsapi.JsapiServiceExtension;
 import com.wechat.pay.java.service.payments.jsapi.model.*;
 import com.wechat.pay.java.service.payments.model.Transaction;
 import com.wechat.pay.java.service.payments.model.TransactionAmount;
+import com.wechat.pay.java.service.payments.model.TransactionPayer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -99,7 +102,7 @@ public class WxPayServiceImpl implements WxPayService {
      */
     @Override
     public boolean queryPayStatus(String orderNo) {
-        //1. 创建微信支付JSAPI业务对象
+        /*//1. 创建微信支付JSAPI业务对象
         JsapiServiceExtension service = new JsapiServiceExtension.Builder().config(rsaAutoCertificateConfig).build();
 
         //2. 构建查询请求
@@ -119,12 +122,77 @@ public class WxPayServiceImpl implements WxPayService {
                     if (1 == payerTotal.intValue()){
                         return true;
                     }
-
                 }
             }
         } catch (Exception e) {
             log.error("查询微信支付状态失败,{}",e.getMessage());
         }
-        return false;
+        return false;*/
+
+        /**
+         * 模拟支付成功，主动查询支付状态
+         */
+        try {
+            //1. 查询本地交易记录
+            PaymentInfo paymentInfo = paymentInfoService.getOne(new LambdaQueryWrapper<PaymentInfo>()
+                    .eq(PaymentInfo::getOrderNo, orderNo));
+
+            //2. 判断是否存在本地记录
+            if (paymentInfo == null) {
+                log.error("[模拟支付]交易记录不存在: {}", orderNo);
+                return false;
+            }
+
+            //3. 判断当前本地交易记录是否已经成功
+            if (SystemConstant.PAYMENT_STATUS_PAID.equals(paymentInfo.getPaymentStatus())) {
+                log.info("[模拟支付]订单已支付: {}", orderNo);
+                return true;
+            }
+
+            //4. 构建完整的transaction对象
+            Transaction transaction = this.buildMockTransaction(orderNo,paymentInfo);
+
+            //5. 更新本地交易记录状态
+            paymentInfoService.handlerPaymentInfo(transaction);
+
+            log.info("[模拟支付]支付成功: {}, 微信交易号: {}", orderNo, transaction.getTransactionId());
+            return true;
+        } catch (Exception e) {
+            log.error("[模拟支付]处理异常: {}", orderNo, e);
+            return false;
+        }
+    }
+
+    /**
+     * 构建模拟的Transaction对象
+     * @param orderNo
+     * @param paymentInfo
+     * @return
+     */
+    private Transaction buildMockTransaction(String orderNo, PaymentInfo paymentInfo) {
+        //1. 构建模拟的Transaction对象
+        Transaction transaction = new Transaction();
+
+        //2. 设置基础信息
+        transaction.setOutTradeNo(orderNo);
+        transaction.setTransactionId("wx" + IdUtil.getSnowflakeNextId());
+        transaction.setTradeState(Transaction.TradeStateEnum.SUCCESS);
+        transaction.setTradeType(Transaction.TradeTypeEnum.JSAPI);
+        transaction.setMchid(wxPayV3Config.getMerchantId());
+        transaction.setAppid(wxPayV3Config.getAppid());
+
+        //3. 金额数据
+        TransactionAmount transactionAmount = new TransactionAmount();
+        transactionAmount.setCurrency("CNY");
+        transactionAmount.setPayerTotal(1);
+        transactionAmount.setTotal(1);
+        transaction.setAmount(transactionAmount);
+
+        //4. 支付者信息
+        TransactionPayer payer = new TransactionPayer();
+        payer.setOpenid("odo3j4qp-wC3HVq9Z_D9C0cOr0Zs");
+        transaction.setPayer(payer);
+
+        return transaction;
     }
 }
