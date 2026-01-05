@@ -117,7 +117,7 @@ public class RechargeInfoServiceImpl extends ServiceImpl<RechargeInfoMapper, Rec
      * @param tradeType
      */
     @Override
-    public void findUserRechargePage(Long userId, Page pageInfo, String tradeType) {
+    public void getUserAccountDetailPage(Long userId, Page pageInfo, String tradeType) {
         userAccountDetailMapper.selectPage(pageInfo, new LambdaQueryWrapper<UserAccountDetail>()
                 .eq(UserAccountDetail::getUserId, userId)
                 .eq(UserAccountDetail::getTradeType, tradeType)

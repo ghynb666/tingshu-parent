@@ -57,7 +57,7 @@ public class RechargeInfoApiController {
 																@PathVariable("limit") int limit) {
 		Page pageInfo = new Page(page, limit);
 		Long userId = AuthContextHolder.getUserId();
-		rechargeInfoService.findUserRechargePage(userId,pageInfo, SystemConstant.ACCOUNT_TRADE_TYPE_DEPOSIT);
+		rechargeInfoService.getUserAccountDetailPage(userId,pageInfo, SystemConstant.ACCOUNT_TRADE_TYPE_DEPOSIT);
 		return Result.ok(pageInfo);
 	}
  

@@ -34,5 +34,5 @@ public interface RechargeInfoService extends IService<RechargeInfo> {
      * @param pageInfo
      * @param tradeType
      */
-    void findUserRechargePage(Long userId, Page pageInfo, String tradeType);
+    void getUserAccountDetailPage(Long userId, Page pageInfo, String tradeType);
 }
