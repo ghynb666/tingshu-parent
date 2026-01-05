@@ -26,4 +26,7 @@ public interface AccountFeignClient {
     @GetMapping("/rechargeInfo/getRechargeInfo/{orderNo}")
     Result<RechargeInfo> rechargeInfo(@PathVariable("orderNo") String orderNo);
 
+    @GetMapping("/rechargeInfo/rechargePaySuccess/{orderNo}")
+    Result rechargePaySuccess(@PathVariable("orderNo") String orderNo);
+
 }

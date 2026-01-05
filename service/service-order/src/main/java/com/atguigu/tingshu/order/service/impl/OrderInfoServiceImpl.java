@@ -278,7 +278,7 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
         //3. 支付处理
         //3.1 判断当前的支付方式
         if (SystemConstant.ORDER_PAY_WAY_WEIXIN.equals(orderInfo.getPayWay())){
-            //TODO 微信支付
+            // 微信支付
             rabbitService.sendDealyMessage(
                     MqConst.EXCHANGE_CANCEL_ORDER,
                     MqConst.ROUTING_CANCEL_ORDER,

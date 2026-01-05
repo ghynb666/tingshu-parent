@@ -19,11 +19,11 @@ public interface UserAccountService extends IService<UserAccount> {
      * 记录账户变动日志
      * @param userId
      * @param title
-     * @param accountTradeTypeDeposit
+     * @param tradeType
      * @param amount
      * @param orderNo
      */
-    void saveUserAccountDetail(Long userId, String title, String accountTradeTypeDeposit, BigDecimal amount, String orderNo);
+    void saveUserAccountDetail(Long userId, String title, String tradeType, BigDecimal amount, String orderNo);
 
     /**
      * 获取账户可用余额

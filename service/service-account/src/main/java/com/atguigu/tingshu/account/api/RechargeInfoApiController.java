@@ -39,5 +39,13 @@ public class RechargeInfoApiController {
 	   return Result.ok(map);
 	}
 
+	@GetMapping("/rechargeInfo/rechargePaySuccess/{orderNo}")
+	@Operation(summary = "在线付款成功后-更新充值状态&账户余额及新增账户变动日志")
+	@GuiguLogin
+	public Result rechargePaySuccess(@PathVariable("orderNo") String orderNo) {
+		  rechargeInfoService.rechargePaySuccess(orderNo);
+		  return Result.ok();
+	}
+
 }
 

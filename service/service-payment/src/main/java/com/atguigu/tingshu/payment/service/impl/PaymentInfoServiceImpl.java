@@ -105,11 +105,11 @@ public class PaymentInfoServiceImpl extends ServiceImpl<PaymentInfoMapper, Payme
                 throw new RuntimeException("更新订单支付成功失败!");
             }
         }else if (SystemConstant.PAYMENT_TYPE_RECHARGE.equals(paymentType)) {
-            //3.2 TODO  远程调用账户服务完成充值业务
-//            Result result = accountFeignClient.rechargePaySuccess(orderNo);
-            /*if (!result.getCode().equals(200)){
+            //3.2   远程调用账户服务完成充值业务
+            Result result = accountFeignClient.rechargePaySuccess(orderNo);
+            if (!result.getCode().equals(200)){
                 throw new RuntimeException("远程调用账户服务失败");
-            }*/
+            }
         }
     }
 }

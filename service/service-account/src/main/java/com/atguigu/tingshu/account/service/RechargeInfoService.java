@@ -20,4 +20,10 @@ public interface RechargeInfoService extends IService<RechargeInfo> {
      * @return
      */
     Map<String, String> submitRecharge(RechargeInfoVo rechargeInfoVo,Long userId);
+
+    /**
+     * 在线付款成功后-更新充值状态&账户余额及新增账户变动日志
+     * @param orderNo
+     */
+    void rechargePaySuccess(String orderNo);
 }

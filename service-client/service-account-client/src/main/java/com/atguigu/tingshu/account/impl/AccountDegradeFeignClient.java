@@ -32,4 +32,15 @@ public class AccountDegradeFeignClient implements AccountFeignClient {
         log.error("根据订单号获取充值信息失败");
         return null;
     }
+
+    /**
+     * 在线付款成功后-更新充值状态&账户余额及新增账户变动日志
+     * @param orderNo
+     * @return
+     */
+    @Override
+    public Result rechargePaySuccess(String orderNo) {
+        log.error("在线付款成功后-更新充值状态&账户余额及新增账户变动日志失败");
+        return null;
+    }
 }
