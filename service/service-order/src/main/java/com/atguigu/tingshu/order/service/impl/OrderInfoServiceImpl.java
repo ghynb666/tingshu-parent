@@ -532,6 +532,41 @@ public class OrderInfoServiceImpl extends ServiceImpl<OrderInfoMapper, OrderInfo
     }
 
     /**
+     * 更新订单状态：支付成功
+     * @param orderNo
+     */
+    @Override
+    public void orderPaySuccess(String orderNo) {
+        //1. 修改订单状态支付成功
+        OrderInfo orderInfo = this.getOrderInfo(orderNo);
+        orderInfo.setOrderStatus(SystemConstant.ORDER_STATUS_PAID);
+        orderInfoMapper.updateById(orderInfo);
+
+        //2. 远程调用用户服务完成虚拟物品发货
+        UserPaidRecordVo userPaidRecordVo = new UserPaidRecordVo();
+        userPaidRecordVo.setOrderNo(orderNo);
+        userPaidRecordVo.setUserId(orderInfo.getUserId());
+        userPaidRecordVo.setItemType(orderInfo.getItemType());
+
+        //2.1 虚拟商品id列表
+        List<OrderDetail> orderDetailList = orderInfo.getOrderDetailList();
+        if (CollUtil.isNotEmpty(orderDetailList)){
+            List<Long> itemIds = orderDetailList.stream()
+                    .map(OrderDetail::getItemId)
+                    .collect(Collectors.toList());
+            userPaidRecordVo.setItemIdList(itemIds);
+        }
+
+        //3. 远程调用用户服务，虚拟货品发货
+        Result result = userFeignClient.savePaidRecord(userPaidRecordVo);
+        if (!result.getCode().equals(200)){
+            throw new RuntimeException("虚拟商品发货失败");
+        }
+
+
+    }
+
+    /**
      *  生成唯一订单编号
      * @return
      */

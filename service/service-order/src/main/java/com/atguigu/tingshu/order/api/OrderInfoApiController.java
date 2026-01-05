@@ -62,6 +62,13 @@ public class OrderInfoApiController {
 		return Result.ok(pageInfo);
 	}
 
+	@GetMapping("/orderInfo/orderPaySuccess/{orderNo}")
+	@Operation(summary = "在线付款成功后-更新订单支付状态（新增购买记录）")
+	public Result orderPaySuccess(@PathVariable("orderNo") String orderNo) {
+		orderInfoService.orderPaySuccess(orderNo);
+		return Result.ok();
+	}
+
 
 }
 

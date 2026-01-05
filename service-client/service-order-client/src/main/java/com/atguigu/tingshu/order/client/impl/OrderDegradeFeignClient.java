@@ -20,4 +20,15 @@ public class OrderDegradeFeignClient implements OrderFeignClient {
         log.error("获取订单信息失败");
         return null;
     }
+
+    /**
+     * 在线付款成功后-更新订单支付状态（新增购买记录）
+     * @param orderNo
+     * @return
+     */
+    @Override
+    public Result orderPaySuccess(String orderNo) {
+        log.error("在线付款成功后-更新订单支付状态（新增购买记录）失败");
+        return null;
+    }
 }

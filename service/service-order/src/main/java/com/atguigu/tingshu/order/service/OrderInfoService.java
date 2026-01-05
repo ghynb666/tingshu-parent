@@ -66,4 +66,10 @@ public interface OrderInfoService extends IService<OrderInfo> {
      * @param orderId
      */
     void cancelOrder(String orderId);
+
+    /**
+     * 更新订单状态：支付成功
+     * @param orderNo
+     */
+    void orderPaySuccess(String orderNo);
 }

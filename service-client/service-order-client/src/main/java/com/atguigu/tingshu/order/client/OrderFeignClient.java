@@ -21,4 +21,7 @@ public interface OrderFeignClient {
     Result<OrderInfo> getOrderInfo(@PathVariable("orderNo") String orderNo);
 
 
+    @GetMapping("/orderInfo/orderPaySuccess/{orderNo}")
+    Result orderPaySuccess(@PathVariable("orderNo") String orderNo);
+
 }
