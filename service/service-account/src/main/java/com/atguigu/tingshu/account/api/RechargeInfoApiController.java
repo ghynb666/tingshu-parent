@@ -3,14 +3,15 @@ package com.atguigu.tingshu.account.api;
 import com.atguigu.tingshu.account.service.RechargeInfoService;
 import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
+import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.account.RechargeInfo;
+import com.atguigu.tingshu.vo.account.RechargeInfoVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @Tag(name = "充值管理")
 @RestController
@@ -27,6 +28,15 @@ public class RechargeInfoApiController {
 	public Result<RechargeInfo> rechargeInfo(@PathVariable("orderNo") String orderNo) {
 	    RechargeInfo rechargeInfo = rechargeInfoService.getRechargeInfo(orderNo);
 		return Result.ok(rechargeInfo);
+	}
+
+	@PostMapping("/rechargeInfo/submitRecharge")
+	@Operation(summary = "充值余额")
+	@GuiguLogin
+	public Result<Map<String,String>> submitRecharge(@RequestBody RechargeInfoVo rechargeInfoVo) {
+		Long userId = AuthContextHolder.getUserId();
+		Map<String,String> map = rechargeInfoService.submitRecharge(rechargeInfoVo,userId);
+	   return Result.ok(map);
 	}
 
 }
