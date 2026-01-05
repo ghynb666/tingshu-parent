@@ -3,15 +3,18 @@ package com.atguigu.tingshu.account.service.impl;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.IdUtil;
 import com.atguigu.tingshu.account.mapper.RechargeInfoMapper;
+import com.atguigu.tingshu.account.mapper.UserAccountDetailMapper;
 import com.atguigu.tingshu.account.mapper.UserAccountMapper;
 import com.atguigu.tingshu.account.service.RechargeInfoService;
 import com.atguigu.tingshu.account.service.UserAccountService;
 import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.model.account.RechargeInfo;
 import com.atguigu.tingshu.model.account.UserAccount;
+import com.atguigu.tingshu.model.account.UserAccountDetail;
 import com.atguigu.tingshu.vo.account.RechargeInfoVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +32,9 @@ public class RechargeInfoServiceImpl extends ServiceImpl<RechargeInfoMapper, Rec
 
     @Autowired
     private UserAccountService userAccountService;
+
+    @Autowired
+    private UserAccountDetailMapper userAccountDetailMapper;
 
     /**
      * 根据订单号获取充值信息
@@ -102,5 +108,22 @@ public class RechargeInfoServiceImpl extends ServiceImpl<RechargeInfoMapper, Rec
                 SystemConstant.ACCOUNT_TRADE_TYPE_DEPOSIT,
                 amount,
                 orderNo);
+    }
+
+    /**
+     * 查询用户充值记录
+     * @param userId
+     * @param pageInfo
+     * @param tradeType
+     */
+    @Override
+    public void findUserRechargePage(Long userId, Page pageInfo, String tradeType) {
+        userAccountDetailMapper.selectPage(pageInfo, new LambdaQueryWrapper<UserAccountDetail>()
+                .eq(UserAccountDetail::getUserId, userId)
+                .eq(UserAccountDetail::getTradeType, tradeType)
+                .select(UserAccountDetail::getOrderNo,
+                        UserAccountDetail::getTradeType,
+                        UserAccountDetail::getTitle,
+                        UserAccountDetail::getAmount));
     }
 }

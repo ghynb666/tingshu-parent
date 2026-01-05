@@ -2,6 +2,7 @@ package com.atguigu.tingshu.account.service;
 
 import com.atguigu.tingshu.model.account.RechargeInfo;
 import com.atguigu.tingshu.vo.account.RechargeInfoVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.Map;
@@ -26,4 +27,12 @@ public interface RechargeInfoService extends IService<RechargeInfo> {
      * @param orderNo
      */
     void rechargePaySuccess(String orderNo);
+
+    /**
+     * 查询用户充值记录
+     * @param userId
+     * @param pageInfo
+     * @param tradeType
+     */
+    void findUserRechargePage(Long userId, Page pageInfo, String tradeType);
 }

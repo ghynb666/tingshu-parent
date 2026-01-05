@@ -2,10 +2,13 @@ package com.atguigu.tingshu.account.api;
 
 import com.atguigu.tingshu.account.service.RechargeInfoService;
 import com.atguigu.tingshu.common.annotation.GuiguLogin;
+import com.atguigu.tingshu.common.constant.SystemConstant;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
 import com.atguigu.tingshu.model.account.RechargeInfo;
+import com.atguigu.tingshu.model.account.UserAccountDetail;
 import com.atguigu.tingshu.vo.account.RechargeInfoVo;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,5 +50,16 @@ public class RechargeInfoApiController {
 		  return Result.ok();
 	}
 
+	@GetMapping("/userAccount/findUserRechargePage/{page}/{limit}")
+	@Operation(summary = "查询用户充值记录")
+	@GuiguLogin
+	public Result<Page<UserAccountDetail>> findUserRechargePage(@PathVariable("page") int page,
+																@PathVariable("limit") int limit) {
+		Page pageInfo = new Page(page, limit);
+		Long userId = AuthContextHolder.getUserId();
+		rechargeInfoService.findUserRechargePage(userId,pageInfo, SystemConstant.ACCOUNT_TRADE_TYPE_DEPOSIT);
+		return Result.ok(pageInfo);
+	}
+ 
 }
 
