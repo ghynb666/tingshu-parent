@@ -6,19 +6,25 @@ import com.atguigu.tingshu.model.payment.PaymentInfo;
 import com.atguigu.tingshu.payment.config.WxPayV3Config;
 import com.atguigu.tingshu.payment.service.PaymentInfoService;
 import com.atguigu.tingshu.payment.service.WxPayService;
+import com.atguigu.tingshu.payment.util.PayUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.wechat.pay.java.core.RSAAutoCertificateConfig;
+import com.wechat.pay.java.core.notification.NotificationParser;
+import com.wechat.pay.java.core.notification.RequestParam;
 import com.wechat.pay.java.service.payments.jsapi.JsapiServiceExtension;
 import com.wechat.pay.java.service.payments.jsapi.model.*;
 import com.wechat.pay.java.service.payments.model.Transaction;
 import com.wechat.pay.java.service.payments.model.TransactionAmount;
 import com.wechat.pay.java.service.payments.model.TransactionPayer;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @Slf4j
@@ -32,6 +38,9 @@ public class WxPayServiceImpl implements WxPayService {
 
     @Autowired
     private RSAAutoCertificateConfig rsaAutoCertificateConfig;
+
+    @Autowired
+    private RedisTemplate redisTemplate;
 
     /**
      * 微信下单
@@ -161,6 +170,66 @@ public class WxPayServiceImpl implements WxPayService {
             log.error("[模拟支付]处理异常: {}", orderNo, e);
             return false;
         }
+    }
+
+    /**
+     * 提供给微信支付调用：用户微信付款成功后，微信通知商户支付结果
+     * @param request
+     * @return
+     */
+    @Override
+    public Map<String, String> notify(HttpServletRequest request) {
+        //1. 验签
+        String signature = request.getHeader("Wechatpay-Signature");
+        String serial = request.getHeader("Wechatpay-Serial");
+        String nonce = request.getHeader("Wechatpay-Nonce");
+        String timestamp = request.getHeader("Wechatpay-Timestamp");
+        String signaureType = request.getHeader("Wechatpay-Signature-Type");
+
+        //2. 获取请求体
+        String body = PayUtil.readData(request);
+
+        //3. 解密参数
+        //3.1 构建验签参数对象
+        RequestParam requestParam = new  RequestParam.Builder()
+                .signature(signature)
+                .serialNumber(serial)
+                .nonce(nonce)
+                .timestamp(timestamp)
+                .body(body)
+                .build();
+
+        //3.2 初始化解析器进行解析
+        NotificationParser parser = new NotificationParser(rsaAutoCertificateConfig);
+        Transaction transaction = parser.parse(requestParam, Transaction.class);
+
+        //4. 幂等性处理
+        if (transaction != null) {
+            //4.1 使用redis setNX实现简易的分布式锁
+            String transactionId = transaction.getTransactionId();
+            String lockKey = "payment:notify:" + transactionId;
+            Boolean ifAbsent = redisTemplate.opsForValue().setIfAbsent(lockKey, transactionId, 25, TimeUnit.HOURS);
+            if (ifAbsent) {
+                //4.2 比对金额
+                try {
+                    if (transaction.getAmount().getTotal().intValue() == 1){
+                        //5. 更新本地交易记录的订单或者充值记录的状态，分布式事务问题
+                        paymentInfoService.handlerPaymentInfo(transaction);
+
+                        //6. 返回微信支付成功的响应
+                        Map<String, String> map = new HashMap<>();
+                        map.put("code","SUCCESS");
+                        map.put("message","成功");
+                        return map;
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                } finally {
+                    redisTemplate.delete(lockKey);
+                }
+            }
+        }
+        return null;
     }
 
     /**

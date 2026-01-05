@@ -5,6 +5,7 @@ import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.payment.service.WxPayService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +36,12 @@ public class WxPayApiController {
     public Result<Boolean> queryPayStatus(@PathVariable("orderNo") String orderNo){
         boolean payStatus = wxPayService.queryPayStatus(orderNo);
         return Result.ok(payStatus);
+    }
+
+    @PostMapping("/wxpay/notify")
+    @Operation(summary = "提供给微信支付调用：用户微信付款成功后，微信通知商户支付结果")
+    public Map<String,String> notify(HttpServletRequest request){
+        return wxPayService.notify(request);
     }
 
 }
