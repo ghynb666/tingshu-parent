@@ -1,5 +1,6 @@
 package com.atguigu.tingshu.search.client.impl;
 
+import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.search.client.SearchFeignClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -12,4 +13,13 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class SearchDegradeFeignClient implements SearchFeignClient {
+    /**
+     * 更新所有分类下排行榜
+     * @return
+     */
+    @Override
+    public Result updateLatelyAlbumRanking() {
+        log.error("更新所有分类下排行榜失败");
+        return null;
+    }
 }

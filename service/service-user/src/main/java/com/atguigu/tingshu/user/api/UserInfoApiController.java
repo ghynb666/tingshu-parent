@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -69,6 +70,13 @@ public class UserInfoApiController {
 	@Operation(summary = "新增用户购买记录（声音、专辑、VIP）")
 	public Result savePaidRecord(@RequestBody UserPaidRecordVo userPaidRecordVo) {
 		userInfoService.savePaidRecord(userPaidRecordVo);
+		return Result.ok();
+	}
+
+	@GetMapping("/updateVipExpireStatus")
+	@Operation(summary = "更新VIP状态：处理过期会员")
+	public Result updateVipExpireStatus() {
+		userInfoService.updateVipExpireStatus(new Date());
 		return Result.ok();
 	}
 }

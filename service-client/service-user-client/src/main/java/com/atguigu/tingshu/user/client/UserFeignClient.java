@@ -44,4 +44,7 @@ public interface UserFeignClient {
     @PostMapping("/userInfo/savePaidRecord")
     Result savePaidRecord(@RequestBody UserPaidRecordVo userPaidRecordVo);
 
+    @GetMapping("/updateVipExpireStatus")
+    Result updateVipExpireStatus();
+
 }

@@ -82,4 +82,14 @@ public class UserDegradeFeignClient implements UserFeignClient {
         log.error("新增用户购买记录（声音、专辑、VIP）失败");
         return null;
     }
+
+    /**
+     * 更新VIP状态：处理过期会员
+     * @return
+     */
+    @Override
+    public Result updateVipExpireStatus() {
+        log.error("更新VIP状态：处理过期会员失败");
+        return null;
+    }
 }

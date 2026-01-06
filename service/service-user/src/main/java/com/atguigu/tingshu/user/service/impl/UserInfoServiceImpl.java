@@ -23,6 +23,7 @@ import com.atguigu.tingshu.user.strategy.factory.StrategyFactory;
 import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -341,5 +342,18 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfo> i
 
         strategy.handlerPaidRecord(userPaidRecordVo);
 
+    }
+
+    /**
+     * 更新VIP状态：处理过期会员
+     * @param date
+     */
+    @Override
+    public void updateVipExpireStatus(Date currentDate) {
+        //直接批量更新非vip的用户的vip状态
+        this.update(new LambdaUpdateWrapper<UserInfo>()
+                .eq(UserInfo::getIsVip,1)
+                .lt(UserInfo::getVipExpireTime,currentDate)
+                .set(UserInfo::getIsVip,0));
     }
 }

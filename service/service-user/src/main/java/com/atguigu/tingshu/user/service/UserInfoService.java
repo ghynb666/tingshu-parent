@@ -5,6 +5,7 @@ import com.atguigu.tingshu.vo.user.UserInfoVo;
 import com.atguigu.tingshu.vo.user.UserPaidRecordVo;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -58,4 +59,10 @@ public interface UserInfoService extends IService<UserInfo> {
      * @param userPaidRecordVo
      */
     void savePaidRecord(UserPaidRecordVo userPaidRecordVo);
+
+    /**
+     * 更新VIP状态：处理过期会员
+     * @param date
+     */
+    void updateVipExpireStatus(Date date);
 }
