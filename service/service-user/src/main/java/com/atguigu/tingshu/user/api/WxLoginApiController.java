@@ -1,6 +1,8 @@
 package com.atguigu.tingshu.user.api;
 
 import cn.hutool.core.bean.BeanUtil;
+
+import com.atguigu.tingshu.common.annotation.GuiguCache;
 import com.atguigu.tingshu.common.annotation.GuiguLogin;
 import com.atguigu.tingshu.common.result.Result;
 import com.atguigu.tingshu.common.util.AuthContextHolder;
@@ -48,6 +50,7 @@ public class WxLoginApiController {
     @PostMapping("/updateUser")
     @Operation(summary = "更新用户信息")
     @GuiguLogin(required = true)
+    @GuiguCache(prefix = "userInfo:", evict = true)
     public Result updateUser(@RequestBody UserInfoVo userInfoVo) {
         Long userId = AuthContextHolder.getUserId();
         userInfoService.updateUser(userInfoVo,userId);
