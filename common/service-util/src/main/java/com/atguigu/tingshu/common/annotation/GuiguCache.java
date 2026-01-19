@@ -23,4 +23,11 @@ public @interface GuiguCache {
      * 最终生成的key = "album:info:123" (123是方法参数)
      */
     String prefix() default "data:";
+
+    /**
+     * 是否清除缓存
+     * true: 执行方法前清除对应缓存
+     * false: 默认行为，从缓存读取
+     */
+    boolean evict() default false;
 }

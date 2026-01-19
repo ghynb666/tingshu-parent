@@ -41,11 +41,12 @@ public class GuiguCacheAspect {
 
     @Around("@annotation(guiGuCache)")
     public Object doBasicProfiling(
-            ProceedingJoinPoint pjp,    // 被拦截的方法
-            GuiguCache guiGuCache        // 方法上的注解
+            ProceedingJoinPoint pjp,
+            GuiguCache guiGuCache
     ) throws Throwable{
         try {
             String prefix = guiGuCache.prefix();
+            boolean evict = guiGuCache.evict();
             Object[] args = pjp.getArgs();
             String params = "none";
             if (args.length > 0 && args != null) {
@@ -55,6 +56,13 @@ public class GuiguCacheAspect {
             }
 
             String dataKey = prefix + params;
+
+            if (evict) {
+                Boolean deleteResult = redisTemplate.delete(dataKey);
+                log.info("清除缓存,key={},result={}", dataKey, deleteResult);
+                return pjp.proceed();
+            }
+
             Object cacheResult = redisTemplate.opsForValue().get(dataKey);
             if (cacheResult != null) {
                 log.info("缓存命中,{}",cacheResult);
