@@ -30,6 +30,9 @@ import java.util.stream.Collectors;
 @Aspect
 @Component
 public class GuiguCacheAspect {
+
+    private static final int MAX_RETRY_COUNT = 50;
+
     @Autowired
     private RedisTemplate redisTemplate;
 
@@ -42,9 +45,7 @@ public class GuiguCacheAspect {
             GuiguCache guiGuCache        // 方法上的注解
     ) throws Throwable{
         try {
-            //获取guiGuCache注解上传来的前缀
             String prefix = guiGuCache.prefix();
-            //获取被增强方法上传入的参数列表
             Object[] args = pjp.getArgs();
             String params = "none";
             if (args.length > 0 && args != null) {
@@ -53,38 +54,38 @@ public class GuiguCacheAspect {
                         .collect(Collectors.joining("_"));
             }
 
-            //得到当前业务要查询缓存时的key值
             String dataKey = prefix + params;
-            //查询缓存
             Object cacheResult = redisTemplate.opsForValue().get(dataKey);
             if (cacheResult != null) {
                 log.info("缓存命中,{}",cacheResult);
                 return cacheResult;
             }
 
-            //否则尝试获取分布式锁，从DB中查询数据
             String lockKey = dataKey + RedisConstant.CACHE_LOCK_SUFFIX;
-            RLock lock = redissonClient.getLock(lockKey);
-            boolean isFlag = lock.tryLock();
-            if (isFlag) {
-                try {
-                    //查DB
-                    Object dbResult = pjp.proceed();
-                    //将数据写入缓存
-                    int ttl = RandomUtil.randomInt(100, 600);
-                    redisTemplate.opsForValue().set(dataKey, dbResult,RedisConstant.ALBUM_TIMEOUT + ttl, TimeUnit.SECONDS);
-                    //log.info("查库成功，已写入缓存：{}", dataKey);
-                    return dbResult;
-                } finally {
-                    //释放锁
-                    lock.unlock();
-                    log.info("释放锁成功,{}",lockKey);
+            int retryCount = 0;
+            while (retryCount < MAX_RETRY_COUNT) {
+                RLock lock = redissonClient.getLock(lockKey);
+                boolean isFlag = lock.tryLock();
+                if (isFlag) {
+                    try {
+                        Object dbResult = pjp.proceed();
+                        int ttl = RandomUtil.randomInt(100, 600);
+                        redisTemplate.opsForValue().set(dataKey, dbResult,RedisConstant.ALBUM_TIMEOUT + ttl, TimeUnit.SECONDS);
+                        return dbResult;
+                    } finally {
+                        lock.unlock();
+                        log.info("释放锁成功,{}",lockKey);
+                    }
                 }
-            }else {
-                log.info("获取锁失败,{},需要自旋",lockKey);
-                Thread.sleep(50);
-                return this.doBasicProfiling(pjp,guiGuCache);
+                retryCount++;
+                if (retryCount < MAX_RETRY_COUNT) {
+                    log.info("获取锁失败,{},第{}次重试", lockKey, retryCount);
+                    Thread.sleep(50);
+                }
             }
+
+            log.warn("获取锁重试次数超过上限,{},直接查询数据库", lockKey);
+            return pjp.proceed();
         } catch (Throwable e) {
             log.error("兜底策略，直接查询数据库,{}",e);
             return pjp.proceed();
