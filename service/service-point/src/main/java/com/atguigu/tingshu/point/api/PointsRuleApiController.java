@@ -9,10 +9,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * ClassName:PointsRuleApiController
@@ -41,5 +38,37 @@ public class PointsRuleApiController {
         Page<PointsRule> pageParam = new Page<>(page, limit);
          pageParam = (Page<PointsRule>) pointsRuleService.findPointsRulePage(pageParam, pointsRuleQueryVo);
         return Result.ok(pageParam);
+    }
+
+    @PostMapping("/pointsRule/savePointsRule")
+    @Operation(summary = "新增积分规则")
+    @GuiguLogin(required = true)
+    public Result savePointsRule(@RequestBody PointsRule pointsRule) {
+        pointsRuleService.savePointsRule(pointsRule);
+        return Result.ok();
+    }
+
+    @PutMapping("/pointsRule/updatePointsRule/{id}")
+    @Operation(summary = "更新积分规则")
+    @GuiguLogin(required = true)
+    public Result updatePointsRule(@PathVariable Long id, @RequestBody PointsRule pointsRule) {
+        pointsRuleService.updatePointsRule(id, pointsRule);
+        return Result.ok();
+    }
+
+    @DeleteMapping("/pointsRule/removePointsRule/{id}")
+    @Operation(summary = "删除积分规则")
+    @GuiguLogin(required = true)
+    public Result removePointsRule(@PathVariable Long id) {
+        pointsRuleService.removePointsRule(id);
+        return Result.ok();
+    }
+
+    @GetMapping("/pointsRule/getPointsRule/{id}")
+    @Operation(summary = "根据ID查询积分规则")
+    @GuiguLogin(required = true)
+    public Result<PointsRule> getPointsRule(@PathVariable Long id) {
+        PointsRule pointsRule = pointsRuleService.getPointsRuleById(id);
+        return Result.ok(pointsRule);
     }
 }

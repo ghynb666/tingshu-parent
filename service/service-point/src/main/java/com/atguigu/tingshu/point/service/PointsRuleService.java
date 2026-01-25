@@ -15,4 +15,30 @@ public interface PointsRuleService extends IService<PointsRule> {
      * @return
      */
     IPage<PointsRule> findPointsRulePage(Page<PointsRule> pageParam, PointsRuleQueryVo pointsRuleQueryVo);
+
+    /**
+     * 保存积分规则
+     * @param pointsRule
+     */
+    void savePointsRule(PointsRule pointsRule);
+
+    /**
+     * 更新积分规则
+     * @param id
+     * @param pointsRule
+     */
+    void updatePointsRule(Long id, PointsRule pointsRule);
+
+    /**
+     * 删除积分规则
+     * @param id
+     */
+    void removePointsRule(Long id);
+
+    /**
+     * 根据ID查询积分规则
+     * @param id
+     * @return
+     */
+    PointsRule getPointsRuleById(Long id);
 }

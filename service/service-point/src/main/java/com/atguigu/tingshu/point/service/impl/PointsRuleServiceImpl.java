@@ -26,4 +26,46 @@ public class PointsRuleServiceImpl extends ServiceImpl<PointsRuleMapper, PointsR
                 .eq(pointsRuleQueryVo.getRuleType() != null, PointsRule::getRuleType, pointsRuleQueryVo.getRuleType())
                 .eq(pointsRuleQueryVo.getStatus() != null, PointsRule::getStatus, pointsRuleQueryVo.getStatus()));
     }
+
+    /**
+     * 保存积分规则
+     * @param pointsRule
+     */
+    @Override
+    public void savePointsRule(PointsRule pointsRule) {
+        baseMapper.insert(pointsRule);
+    }
+
+    /**
+     * 更新积分规则
+     * @param id
+     * @param pointsRule
+     */
+    @Override
+    public void updatePointsRule(Long id, PointsRule pointsRule) {
+        PointsRule existingRule = baseMapper.selectById(id);
+        if (existingRule != null) {
+            pointsRule.setId(id);
+            baseMapper.updateById(pointsRule);
+        }
+    }
+
+    /**
+     * 删除积分规则
+     * @param id
+     */
+    @Override
+    public void removePointsRule(Long id) {
+        baseMapper.deleteById(id);
+    }
+
+    /**
+     * 根据ID查询积分规则
+     * @param id
+     * @return
+     */
+    @Override
+    public PointsRule getPointsRuleById(Long id) {
+        return baseMapper.selectById(id);
+    }
 }
