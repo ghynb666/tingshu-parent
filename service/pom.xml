@@ -21,6 +21,7 @@
         <module>service-payment</module>
         <module>service-user</module>
         <module>service-cdc</module>
+        <module>service-point</module>
     </modules>
 
     <dependencies>
@@ -47,6 +48,11 @@
         <dependency>
             <groupId>com.atguigu.tingshu</groupId>
             <artifactId>service-user-client</artifactId>
+            <version>1.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.atguigu.tingshu</groupId>
+            <artifactId>service-point-client</artifactId>
             <version>1.0</version>
         </dependency>
         <dependency>
