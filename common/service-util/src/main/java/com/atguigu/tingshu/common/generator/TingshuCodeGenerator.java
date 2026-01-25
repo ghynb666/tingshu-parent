@@ -1,10 +1,6 @@
 package com.atguigu.tingshu.common.generator;
 
-import com.baomidou.mybatisplus.core.toolkit.StringPool;
 import com.baomidou.mybatisplus.generator.FastAutoGenerator;
-import com.baomidou.mybatisplus.generator.config.OutputFile;
-import com.baomidou.mybatisplus.generator.config.TemplateConfig;
-import com.baomidou.mybatisplus.generator.config.builder.CustomFile;
 import com.baomidou.mybatisplus.generator.config.converts.MySqlTypeConvert;
 import com.baomidou.mybatisplus.generator.config.querys.MySqlQuery;
 import com.baomidou.mybatisplus.generator.config.rules.DateType;
@@ -62,39 +58,7 @@ public class TingshuCodeGenerator {
 
     private static void generateCode(String url, String username, String password, String moduleName,
                                       List<String> tableNames, String author, String outputDir) {
-        String projectPath = System.getProperty("user.dir");
-
         String parentPackage = "com.atguigu.tingshu";
-        String entityPackage = "model." + moduleName;
-        String mapperPackage = moduleName + ".mapper";
-        String servicePackage = moduleName + ".service";
-        String serviceImplPackage = moduleName + ".service.impl";
-        String controllerPackage = moduleName + ".api";
-
-        Map<String, String> packageInfo = new HashMap<>();
-        packageInfo.put("parent", parentPackage);
-        packageInfo.put("entity", entityPackage);
-        packageInfo.put("mapper", mapperPackage);
-        packageInfo.put("service", servicePackage);
-        packageInfo.put("serviceImpl", serviceImplPackage);
-        packageInfo.put("controller", controllerPackage);
-
-        Map<String, String> pathInfo = new HashMap<>();
-        pathInfo.put("entity", outputDir + "/" + parentPackage.replace(".", "/") + "/" + entityPackage.replace(".", "/"));
-        pathInfo.put("mapper", outputDir + "/" + parentPackage.replace(".", "/") + "/" + mapperPackage.replace(".", "/"));
-        pathInfo.put("service", outputDir + "/" + parentPackage.replace(".", "/") + "/" + servicePackage.replace(".", "/"));
-        pathInfo.put("serviceImpl", outputDir + "/" + parentPackage.replace(".", "/") + "/" + serviceImplPackage.replace(".", "/"));
-        pathInfo.put("controller", outputDir + "/" + parentPackage.replace(".", "/") + "/" + controllerPackage.replace(".", "/"));
-        pathInfo.put("xml", projectPath + "/src/main/resources/mapper/" + moduleName);
-
-        List<CustomFile> customFiles = new ArrayList<>();
-
-        customFiles.add(new CustomFile.Builder()
-                .templatePath("/templates/vo.java.ftl")
-                .packageName(parentPackage + ".vo." + moduleName)
-                .fileName("BaseQueryVo.java")
-                .pathInfo(pathInfo)
-                .build());
 
         FastAutoGenerator.create(url, username, password)
                 .globalConfig(builder -> builder
@@ -107,16 +71,15 @@ public class TingshuCodeGenerator {
                 .dataSourceConfig(builder -> builder
                         .dbQuery(new MySqlQuery())
                         .typeConvert(new MySqlTypeConvert())
-                        .databaseQueryClass(com.baomidou.mybatisplus.generator.config.querys.MySqlQuery.class)
                 )
                 .packageConfig(builder -> builder
                         .parent(parentPackage)
                         .entity("model." + moduleName)
-                        .mapper(mapperPackage)
-                        .service(servicePackage)
-                        .serviceImpl(serviceImplPackage)
-                        .controller(controllerPackage)
-                        .pathInfo(pathInfo)
+                        .mapper(moduleName + ".mapper")
+                        .service(moduleName + ".service")
+                        .serviceImpl(moduleName + ".service.impl")
+                        .controller(moduleName + ".api")
+                        .xml("src/main/resources/mapper/" + moduleName)
                 )
                 .strategyConfig(builder -> builder
                         .addTablePrefix("tingshu_", "sys_")
@@ -134,16 +97,12 @@ public class TingshuCodeGenerator {
                         .enableMapperAnnotation()
                 )
                 .templateConfig(builder -> builder
-                        .entity("/templates/entity.java")
-                        .mapper("/templates/mapper.java")
-                        .service("/templates/service.java")
-                        .serviceImpl("/templates/serviceImpl.java")
-                        .controller("/templates/controller.java")
+                        .entity("templates/entity.java")
+                        .mapper("templates/mapper.java")
+                        .service("templates/service.java")
+                        .serviceImpl("templates/serviceImpl.java")
+                        .controller("templates/controller.java")
                         .xml(null)
-                )
-                .injectionConfig(builder -> builder
-                        .customFiles(customFiles)
-                        .build()
                 )
                 .templateEngine(new FreemarkerTemplateEngine())
                 .execute();
