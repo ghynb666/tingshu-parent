@@ -63,3 +63,6 @@ logs/
 
 # Spring Boot
 *.jar.original
+
+# Trae IDE files
+.trae/
